@@ -1,0 +1,328 @@
+import {
+  T,
+  $,
+  PI,
+  TAU,
+  sin,
+  cos,
+  abs,
+  sqrt,
+  atan2,
+  V,
+  up,
+  sides,
+  clamp,
+  mod,
+  rand,
+  pick,
+  mat,
+  material,
+  place,
+  group,
+  mesh,
+  sphere,
+  low,
+  cube,
+  cyl,
+  ball,
+  pebble,
+  box,
+  align,
+  rod,
+  disc,
+  ring,
+  tube,
+  skin,
+  bake,
+  snow,
+  white,
+  slate,
+  navy,
+  ink,
+  chrome,
+  brass,
+  rubber,
+  red,
+  wine,
+  leather,
+  amber,
+  gold,
+  cream,
+  randomSeed,
+} from './geometry.js'
+import { rider } from './rider.js'
+import { buildTrack } from './track.js'
+import { actors } from './actors.js'
+import { backdrop } from './backdrop.js'
+import { course } from './course.js'
+import { approach, objectY } from './physics.js'
+
+export function makeView() {
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(34, 1, 0.075, 408)
+  const render = new T.WebGLRenderer({
+    canvas: $('view'),
+    antialias: true,
+    powerPreference: 'high-performance',
+    alpha: false,
+  })
+  render.shadowMap.enabled = true
+  render.shadowMap.type = T.PCFSoftShadowMap
+  const sun = new T.DirectionalLight(0xfff0df, 2.04)
+  sun.position.set(7, 13, 5)
+  sun.target.position.set(0, 1.63, 0)
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 0.1, far: 33 })
+  sun.shadow.mapSize.setScalar(innerWidth < 700 ? 1024 : 1536)
+  sun.shadow.bias = -0.00025
+  sun.shadow.normalBias = 0.018
+  const rim = new T.DirectionalLight(0xfff9ed, 1.7)
+  rim.position.set(-4, 5, -5)
+  const hemi = new T.HemisphereLight(0xe0f4ff, 0xf2dace, 1.56)
+  scene.add(sun, sun.target, rim, hemi)
+  const bird = rider(scene)
+  const fx = effects(scene)
+  const contacts = []
+  for (let x of [0, -1.14, 1.14]) {
+    const shadow = mesh(
+      scene,
+      new T.PlaneGeometry(x ? 1.09 : 5.68, x ? 0.356 : 1.56),
+      new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: { a: { value: 0 } },
+        vertexShader: `varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `varying vec2 v;uniform float a;void main(){gl_FragColor=vec4(.23,.127,.088,a*pow(max(0.,1.-dot(v,v)),2.));}`,
+      }),
+      x,
+      0.02,
+      0,
+    )
+    shadow.castShadow = false
+    shadow.rotation.x = -PI / 2
+    contacts.push(shadow)
+  }
+  let world,
+    terrain,
+    props,
+    land,
+    home,
+    current,
+    shake = 0,
+    zoom = 0,
+    menuT = 0,
+    menuX = 0,
+    last = 0,
+    energy = 0,
+    quality = 1
+  function size() {
+    cam.aspect = innerWidth / innerHeight
+    render.setPixelRatio(
+      Math.min(devicePixelRatio, 1.85, Math.sqrt(2488320 / (innerWidth * innerHeight))) * quality,
+    )
+    render.setSize(innerWidth, innerHeight)
+    cam.updateProjectionMatrix()
+  }
+  addEventListener('resize', size)
+  size()
+  function setup(g) {
+    if (world) {
+      scene.remove(world)
+      const geo = new Set(),
+        mats = new Set()
+      world.traverse((o) => {
+        if (o.isMesh) {
+          if (o.isInstancedMesh) o.dispose()
+          geo.add(o.geometry)
+          mats.add(o.material)
+        }
+      })
+      geo.forEach((b) => {
+        if (![sphere, low, cube, cyl].includes(b)) b.dispose()
+      })
+      mats.forEach((m) => {
+        if (m.isShaderMaterial || m.isMeshBasicMaterial) m.dispose()
+      })
+    }
+    home = !g
+    current = g
+    world = group(scene)
+    let map = g ? g.map : course(0)
+    land = backdrop(world, map.index, home)
+    terrain = buildTrack(world, map, home)
+    props = home ? null : actors(world, map)
+    sun.color.setHex([0xfff0df, 0xffe5da, 0xe4fff5, 0xebeaff, 0xffd9df][map.index])
+    sun.intensity = map.index >= 3 ? 1.55 : 2.11
+    hemi.color.setHex(map.index >= 3 ? 0xc0d5ff : 0xe0f4ff)
+    rim.color.setHex([0xfff9ed, 0xffd9cf, 0xf5ffb1, 0xd9f8ff, 0xd399ff][map.index])
+    fx.clear()
+    shake = zoom = last = energy = 0
+    if (home) menuT = menuX = 0
+  }
+  function event(type, o) {
+    if (type === 'hurt') shake = 0.27
+    if (type === 'splash') shake = 0.17
+    fx.trigger(type, current, o)
+  }
+  function draw(dt) {
+    const g = current
+    if (home) {
+      menuT += dt
+      menuX += dt * 4.78
+    }
+    const t = home ? menuT : g.time,
+      d = home ? menuX : g.x,
+      rig = bird.rig
+    const finish = g && (g.phase === 'win' || g.phase === 'finish')
+    shake = Math.max(0, shake - dt)
+    const y = home ? 0 : g.y
+    const narrow = cam.aspect < 0.92
+    const speed = home ? 0 : (g.v - g.map.speed) / 6
+    const lift = home ? 0 : Math.max(0, y - g.map.height(g.x))
+    bird.update(t, home ? d : g.roll, home ? 0 : g.fly, speed)
+    rig.position.y = y
+    rig.rotation.z = home ? 0 : g.angle
+    rig.scale.y = home ? 1 : 1 - 0.045 * sin((g.squash / 0.156) * PI)
+    rig.visible = !g || g.shield <= 0 || sin(t * 29) > 0.0
+    for (let o of contacts) {
+      let x = o.position.x,
+        h = home ? 0 : g.map.height(d + x)
+      o.position.y = h + 0.022
+      o.rotation.order = 'ZXY'
+      o.rotation.z = home ? 0 : atan2(g.map.height(d + x + 0.6) - g.map.height(d + x - 0.6), 1.2)
+      o.visible = home || !g.map.hole(d + x)
+      o.material.uniforms.a.value = (x ? 0.52 : 0.185) / (1 + lift * 1.25)
+    }
+    let targetX, targetY, elevation, az, r
+    if (home) {
+      r = narrow ? Math.max(18.94, 8.21 / cam.aspect) : Math.max(10.47, 14.02 / cam.aspect)
+      az = 0.29 + 0.057 * sin(t * 0.46)
+      elevation = 0.126 + 0.009 * sin(t * 0.61)
+      targetY = narrow ? 2.56 : 2.25
+      targetX = narrow ? 0.08 : -Math.min(4.35, r * 0.115 * cam.aspect)
+    } else {
+      const rush = g.boost > 0 ? 1 : 0
+      zoom = approach(zoom, rush, dt * 2.5)
+      energy = approach(energy, clamp(lift * 0.22, 0, 1), dt * 1.48)
+      const victory = finish ? clamp(g.eventTime / 1.83, 0, 1) : 0
+      const spin = victory * victory * (3 - 2 * victory)
+      const factor = clamp((1.38 - cam.aspect) * 0.75, 0, 1)
+      let width = Math.min(46, 27 + Math.max(0, cam.aspect - 1.53) * 8) - factor * 9.25
+      r = Math.max(22.9, width / (cam.aspect * 0.612)) * (1 + zoom * 0.094 + energy * 0.037)
+      r = T.MathUtils.lerp(r, narrow ? 19.8 : 12.2, spin)
+      az = T.MathUtils.lerp(0.067 - 0.214 * zoom + 0.16 * energy, 0.28 + TAU, spin)
+      elevation = T.MathUtils.lerp(0.119 + zoom * 0.077 + 0.039 * energy, 0.148, spin)
+      let h = g.map.height(g.x)
+      targetX = width * (0.196 - 0.039 * factor) * (1 - spin)
+      targetY = T.MathUtils.lerp(
+        3.7 + h * 0.69 + clamp(lift * 0.37, 0, 2.56) + Math.min(4.1, factor * 4.6),
+        2.19,
+        spin,
+      )
+      if (last) targetY = last + (targetY - last) * (1 - Math.exp(-dt * 5.6))
+      last = targetY
+      targetY += 0.53 * shake * cos(t * 103)
+      targetX += shake * sin(t * 72)
+    }
+    const reach = r * cos(elevation)
+    cam.position.set(targetX + reach * sin(az), targetY + r * sin(elevation), reach * cos(az))
+    cam.lookAt(targetX, targetY, 0)
+    land(t, d, cam)
+    terrain(d)
+    if (props) props(g, t)
+    fx.tick(dt, t, d, g)
+    render.render(scene, cam)
+  }
+  function tune(scale) {
+    quality = clamp(scale, 0.54, 1)
+    render.shadowMap.enabled = scale > 0.58
+    size()
+  }
+  return { setup, event, draw, tune, paint: bird.setColor, info: render.info }
+}
+function effects(scene) {
+  const count = 160,
+    head = new T.Object3D()
+  const meshFX = new T.InstancedMesh(cube, new T.MeshBasicMaterial({ color: 0xffffff }), count)
+  meshFX.frustumCulled = false
+  scene.add(meshFX)
+  let parts = [],
+    prev = 0
+  function spawn(n, x, y, base, spread, size, rate = 1) {
+    for (let i = 0; i < n; i++)
+      parts.push({
+        x,
+        y,
+        z: rand(0.06, 0.75),
+        vx: rand(-1, 1) * spread,
+        vy: rand(0.2, 1.3) * spread,
+        vz: rand(-0.58, 0.58) * spread,
+        c: new T.Color(pick(base)),
+        r: rand(0.39, 1.3) * size,
+        life: rand(0.29, 0.78) * rate,
+        age: 0,
+        s: rand(-7, 7),
+      })
+    if (parts.length > count) parts = parts.slice(-count)
+  }
+  let confetti = 0
+  const palette = [0xff5d49, 0xffdd34, 0xfff9df, 0x46edd2, 0xf799ff]
+  function trigger(kind, g, o) {
+    if (kind === 'calm') spawn(73, 9.6, 5.5, [0x6affff, 0xffffff, 0xc567ff], 7.4, 0.232, 2.7)
+    if (kind === 'finish') {
+      spawn(84, 0, 5, palette, 9, 0.217, 2.8)
+      confetti = 1.63
+    }
+    if (kind === 'jump' || kind === 'land') spawn(8, -0.2, 0.23, [0xffffff, 0xffd398], 2, 0.114, 0.74)
+    if (kind === 'wind' || kind === 'dash') spawn(18, -0.4, 0.43, [0x90faff, 0xffffff], 5, 0.173)
+    if (kind === 'splash') spawn(42, 0.9, -1.9, [0x6ad4ff, 0xffffff], 9, 0.266)
+    if (kind === 'hurt') spawn(17, 0.9, 1.89, [0xffb214, 0xf75c36], 4, 0.19)
+    if (kind === 'fish' || kind === 'star' || kind === 'heart' || kind === 'spark' || kind === 'pop')
+      spawn(
+        kind === 'fish' ? 6 : 24,
+        o.x - g.x,
+        objectY(g.map, o, g.time),
+        kind === 'fish' ? [0xffdd3e, 0xffffff] : palette,
+        kind === 'fish' ? 2.4 : 4.35,
+        kind === 'fish' ? 0.091 : 0.18,
+      )
+  }
+  function tick(dt, t, d, g) {
+    if (g && dt > 0) {
+      if (g.boost > 0) spawn(2, -1.72, g.y + 1, [0xffab21, 0xffef8a, 0x49ffff], 2, 0.131, 0.6)
+      if (confetti > 0) {
+        confetti -= dt
+        spawn(3, rand(-4, 4), rand(3, 6), palette, 3.7, 0.174, 2.18)
+      }
+    }
+    let i = 0
+    for (let p of parts) {
+      p.age += dt
+      if (p.age > p.life) continue
+      p.x += p.vx * dt - (d - prev) * 0.61
+      p.vy -= dt * 11
+      p.y += p.vy * dt
+      p.z += p.vz * dt
+      head.position.set(p.x, p.y, p.z)
+      head.rotation.set(p.s * t, p.s * p.age, t * p.s)
+      const k = p.r * (1 - p.age / p.life)
+      head.scale.set(k, k * 1.38, 0.039)
+      head.updateMatrix()
+      meshFX.setMatrixAt(i, head.matrix)
+      meshFX.setColorAt(i, p.c)
+      parts[i++] = p
+    }
+    parts.length = meshFX.count = i
+    meshFX.instanceMatrix.needsUpdate = true
+    if (i) meshFX.instanceColor.needsUpdate = true
+    prev = d
+  }
+  return {
+    tick,
+    trigger,
+    clear: () => {
+      parts.length = 0
+      confetti = prev = 0
+    },
+  }
+}

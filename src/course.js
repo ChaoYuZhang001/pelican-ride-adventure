@@ -1,0 +1,235 @@
+// All lengths are expressed in wheel-scale world units. A lane has a continuous
+// elevation profile, cut into platforms only where an authored gap occurs.
+export const stages = [
+  {
+    name: '晴帆海岸',
+    en: 'SUNSAIL BAY',
+    sub: '跟随小鱼，跃过断桥',
+    color: '#038abb',
+    speed: 8.7,
+    route: ['beach', 'crab*', 'short', 'bank', 'short*', 'flag', 'crab', 'wind*', 'long', 'finish'],
+  },
+  {
+    name: '樱花水镇',
+    en: 'SAKURA QUAY',
+    sub: '穿过樱雨，躲开水母',
+    color: '#cf5279',
+    speed: 9.0,
+    route: [
+      'beach',
+      'jelly',
+      'crab*',
+      'short',
+      'bank',
+      'long*',
+      'flag',
+      'jelly',
+      'wind',
+      'pair*',
+      'finish',
+    ],
+  },
+  {
+    name: '萤火森林',
+    en: 'FIREFLY WOODS',
+    sub: '乘上风柱，寻找高空海星',
+    color: '#148666',
+    speed: 9.35,
+    route: [
+      'beach',
+      'wind*',
+      'pair',
+      'long',
+      'updraft*',
+      'flag',
+      'jelly',
+      'step',
+      'crab',
+      'updraft*',
+      'long',
+      'finish',
+    ],
+  },
+  {
+    name: '极光雪岭',
+    en: 'AURORA PASS',
+    sub: '控制车速，连续飞越冰谷',
+    color: '#4268b9',
+    speed: 9.7,
+    route: [
+      'bank',
+      'long',
+      'step*',
+      'updraft',
+      'pair',
+      'flag',
+      'long*',
+      'jelly',
+      'step',
+      'wind',
+      'flag',
+      'updraft*',
+      'pair',
+      'finish',
+    ],
+  },
+  {
+    name: '霓虹港湾',
+    en: 'NEON HARBOR',
+    sub: '收集三颗光珠，平息章鱼风暴',
+    color: '#8548be',
+    speed: 10,
+    route: [
+      'beach',
+      'pair*',
+      'long',
+      'wind',
+      'step*',
+      'flag',
+      'updraft',
+      'jelly',
+      'long*',
+      'pair',
+      'flag',
+      'storm',
+    ],
+  },
+]
+export const paints = [
+  ['珊瑚红', 0xeb3422, 0],
+  ['海盐蓝', 0x178ce7, 2],
+  ['薄荷绿', 0x15b58a, 5],
+  ['晚霞紫', 0x9954ed, 8],
+  ['柠檬金', 0xffad0d, 11],
+  ['玫瑰粉', 0xff569d, 15],
+]
+export function course(index) {
+  const def = stages[index],
+    items = [],
+    gaps = [],
+    hills = [],
+    segments = []
+  let length = 0,
+    stars = 0,
+    storm = 0
+  const add = (kind, x, h = 0, data = {}) => items.push({ kind, x, h, id: items.length, ...data })
+  const trail = (x, n, step = 2.22, h = 1.7) => {
+    for (let i = 0; i < n; i++) add('fish', x + i * step, h + 0.18 * Math.sin(i * 1.5))
+  }
+  const arc = (x, w, peak = 3.4, star = false) => {
+    const n = Math.round(w / 4)
+    for (let i = -n; i <= n; i++) {
+      const u = i / n
+      if (i === 0 && star) add('star', x, peak + 1.82, { bit: 1 << stars++ })
+      else add('fish', x + 0.5 * w * u, 1.54 + peak * (1 - u * u))
+    }
+  }
+  function hill(x, w, h) {
+    hills.push([x, w, h])
+  }
+  for (let part of def.route) {
+    const x = length,
+      star = part.includes('*'),
+      key = part.replace('*', '')
+    segments.push({ key, x })
+    switch (key) {
+      case 'beach':
+        trail(x + 6, 7, 2.65)
+        hill(x, 28, 0.95)
+        length += 25
+        break
+      case 'bank':
+        hill(x, 30, 2.15)
+        trail(x + 5, 9, 2.52)
+        add('pad', x + 19)
+        length += 31
+        break
+      case 'crab':
+        add('crab', x + 14)
+        arc(x + 14, 12, 3.22, star)
+        trail(x + 23, 2)
+        length += 30
+        break
+      case 'pair':
+        add('crab', x + 13)
+        add('crab', x + 16.95)
+        arc(x + 14.6, 13, 3.45, star)
+        trail(x + 26, 3)
+        length += 33
+        break
+      case 'short':
+      case 'long':
+      case 'step': {
+        const w = key === 'short' ? 5.2 : key === 'long' ? 8.85 : 7.25
+        gaps.push([x + 11, x + 11 + w])
+        arc(x + 11 + w * 0.42, w + 7, 3.33, star)
+        if (key === 'step') {
+          gaps.push([x + 28, x + 34.4])
+          arc(x + 31, 13.25, 3.21)
+          trail(x + 40, 2)
+          length += 46
+        } else {
+          trail(x + 24, 3)
+          length += 32
+        }
+        break
+      }
+      case 'flag':
+        add('flag', x + 4)
+        add('heart', x + 8, 2)
+        length += 12
+        break
+      case 'wind':
+        add('wind', x + 9)
+        for (let i = 0; i < 5; i++) add('fish', x + 9 + i * 2, 2.7 + 5 * Math.sin(i * 0.32))
+        if (star) add('star', x + 20, 7.92, { bit: 1 << stars++ })
+        else add('fish', x + 20, 7.65)
+        add('crab', x + 15)
+        trail(x + 28, 2)
+        length += 34
+        break
+      case 'updraft':
+        add('wind', x + 10)
+        gaps.push([x + 13, x + 26.2])
+        for (let i = 0; i < 8; i++)
+          if (i === 4 && star) add('star', x + 19.7, 8.1, { bit: 1 << stars++ })
+          else add('fish', x + 10.5 + i * 2.3, 3.3 + 4.8 * Math.sin(i * 0.383))
+        trail(x + 33, 2)
+        length += 40
+        break
+      case 'jelly':
+        trail(x + 4, 3)
+        add('jelly', x + 13, 1.97)
+        arc(x + 13, 10.8, 3.72)
+        hill(x + 18, 19, 1.1)
+        add('pad', x + 23)
+        length += 35
+        break
+      case 'storm':
+        storm = x
+        length += 3 * 38 + 20
+        break
+      case 'finish':
+        trail(x + 4, 6, 2.3)
+        length += 22
+        break
+    }
+  }
+  const height = (x) => {
+    for (const [start, width, h] of hills)
+      if (x > start && x < start + width) return h * Math.sin(((x - start) * Math.PI) / width) ** 2
+    return 0
+  }
+  const hole = (x) => gaps.find(([l, r]) => x > l && x < r)
+  // The storm can last longer than the route. New bands keep arriving until
+  // the player has recovered three sparks. Never strand a missed objective.
+  function wave(n) {
+    let x = storm + 38 * n
+    add(n % 2 ? 'jelly' : 'crab', x + 20, n % 2 ? 1.72 : 0, { wave: n })
+    add('spark', x + 20, 5.13, { wave: n })
+    for (let i of [-3, -2, -1, 1, 2, 3])
+      add('fish', x + 20 + i * 2.08, 1.64 + 3.42 * (1 - (i / 3) ** 2), { wave: n })
+    if (n % 3 === 2) add('heart', x + 30, 2.1, { wave: n })
+  }
+  return { ...def, index, length, items, gaps, hills, segments, storm, height, hole, wave }
+}
