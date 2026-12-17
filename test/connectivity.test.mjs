@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { encodeRide, decodeRide } from '../src/scorecard.js'
 import { example } from './samples.mjs'
+import { createMenus } from '../src/menus.js'
 import { verify } from '../src/replay.js'
 import { board, profile, removeOnline, ready } from '../src/league.js'
 import worker from '../server/worker.js'
@@ -188,6 +189,43 @@ test('The offline global snapshot cannot stand in for friends, other riders, sta
   respond = () => Response.json({ deleted: true })
   await removeOnline()
   assert.equal(storage.size, 0)
+})
+
+test('Copying a completed ride yields a playable invitation without a leaderboard call', async (t) => {
+  const { run } = example('island-1')
+  let copied,
+    calls = 0
+  const notice = {}
+  const restore = (key, value) => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key)
+    Object.defineProperty(globalThis, key, { value, configurable: true })
+    t.after(() => (original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]))
+  }
+  restore('document', { getElementById: () => notice })
+  restore('navigator', {
+    clipboard: {
+      writeText: async (text) => {
+        copied = text
+      },
+    },
+  })
+  t.mock.method(globalThis, 'setTimeout', () => 0)
+  t.mock.method(globalThis, 'fetch', () => {
+    calls++
+    throw Error('offline')
+  })
+  const menus = createMenus({ game: () => ({ trace: run }), paint: () => 2, panel: () => {} })
+  await menus.choose('mycard')
+  await menus.choose('copyride')
+  assert.ok(copied, notice.textContent)
+  const url = new URL(copied)
+  assert.equal(url.origin, gh)
+  assert.equal(url.pathname, '/pelican-ride-adventure/')
+  const ride = decodeRide(new URLSearchParams(url.hash.slice(1)).get('ride'))
+  assert.deepEqual(ride.stats, verify(run))
+  assert.equal(ride.name, profile.name)
+  assert.equal(calls, 0)
+  assert.ok(!copied.includes(profile.token))
 })
 
 test('Portable scorecards recompute all stats on every island without the rider identity or claims', () => {

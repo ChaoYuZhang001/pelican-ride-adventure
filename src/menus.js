@@ -4,6 +4,7 @@ import { encodeRide, decodeRide } from './scorecard.js'
 import { formatTime, trackInfo, normalTrack, dailyTrack, valid } from './replay.js'
 import {
   api,
+  homeUrl,
   profile,
   today,
   board,
@@ -623,7 +624,7 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
         case 'watchride':
           return watch(readyToRace.run)
         case 'copyride':
-          return copy(homeUrl + '?v=8.2.2#ride=' + encodeRide(readyToRace))
+          return copy(homeUrl + '?v=8.2.3#ride=' + encodeRide(readyToRace))
         case 'share':
           return share(game())
         case 'copy':
