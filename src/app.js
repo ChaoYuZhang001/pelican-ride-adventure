@@ -283,7 +283,7 @@ function screen(name) {
   $('pause').hidden = !g
   $('map').hidden = $('help').hidden = !!g
   $('utility').hidden = false
-  $('profile').hidden = $('language').hidden = name !== 'home'
+  $('profile').hidden = $('language').hidden = $('github').hidden = name !== 'home'
   if (name === 'home') {
     league.title()
     $('post').lastElementChild.textContent = rank() ? tr('海岛邮路　') + progress() : tr('海岛邮路')
@@ -1014,7 +1014,7 @@ addEventListener('keydown', (e) => {
     $('audio').click()
     return
   }
-  if (mode === 'home' && (c === 'Enter' || c === 'Space') && e.target.tagName !== 'BUTTON') {
+  if (mode === 'home' && (c === 'Enter' || c === 'Space') && !e.target.closest('button, a')) {
     e.preventDefault()
     $('explore').click()
     return
@@ -1053,7 +1053,9 @@ $('view').onpointerdown = (e) => {
 $('view').onpointerup = $('view').onpointercancel = () => {
   if (!touch()) control('jump', false)
 }
-document.addEventListener('contextmenu', (e) => e.preventDefault())
+document.addEventListener('contextmenu', (e) => {
+  if (!e.target.closest('a')) e.preventDefault()
+})
 addEventListener('blur', () => {
   party.blur()
   port.clear()

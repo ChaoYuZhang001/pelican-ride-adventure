@@ -1051,5 +1051,6 @@
   "战绩卡": "Scorecard",
   "骑行战绩": "Ride result",
   "本机已按回放验算单关成绩。实时名次请看全球榜。": "This course score was calculated from the replay on your device. See the global board for live rankings.",
-  "链接含昵称、配色和本局操作，拿到链接的人都能查看。": "Anyone with the link can see the nickname, colors and replay."
+  "链接含昵称、配色和本局操作，拿到链接的人都能查看。": "Anyone with the link can see the nickname, colors and replay.",
+  "在新标签页打开 GitHub 仓库": "Open the GitHub repository in a new tab"
 }

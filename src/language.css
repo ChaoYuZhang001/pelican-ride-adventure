@@ -194,9 +194,6 @@ html[lang='ko'] .logo .two {
   #profile {
     gap: 5px;
   }
-  #profile span + span {
-    max-width: calc(100vw - 267px);
-  }
   #utility {
     gap: 5px;
   }
@@ -330,5 +327,120 @@ html[lang='en'] #card .select > .small {
   }
   #card .kicker {
     padding: 0 2.2em;
+  }
+}
+
+/* Repository link is part of the home toolbar. Keep it off the playing field. */
+#github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  text-decoration: none;
+  white-space: nowrap;
+  background: #152e48;
+  color: #fffcf1;
+  box-shadow:
+    0 3px #08213a,
+    0 7px 0 #19415e22,
+    inset 0 2px #426285;
+  border-radius: 80px;
+  touch-action: manipulation;
+  aspect-ratio: auto;
+  gap: 0.36em;
+  padding: 0 0.78em;
+  transition:
+    transform 0.18s ease-out,
+    background 0.18s;
+}
+#github .i-github {
+  font-size: 1.16em;
+}
+#github span {
+  font:
+    800 0.82em/1 Baloo,
+    system-ui,
+    sans-serif;
+  padding-top: 0.09em;
+}
+#github .i-arrow-up-right {
+  font-size: 0.61em;
+  color: #93d9fa;
+}
+#github:focus-visible {
+  outline: 3px solid #ffde51;
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  #github:hover {
+    background: #214b71;
+    transform: translateY(-2px);
+  }
+}
+#github:active {
+  transform: translateY(2px);
+}
+@media (max-width: 859px), (max-height: 570px) {
+  #utility #github {
+    aspect-ratio: 1;
+    padding: 0;
+  }
+  #github span,
+  #github .i-arrow-up-right {
+    display: none;
+  }
+}
+#topbar {
+  display: contents;
+}
+/* Let the name shrink to fit the real controls, including the optional fullscreen button. */
+@media (max-width: 620px) {
+  #topbar {
+    display: flex;
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: var(--left);
+    right: var(--right);
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  #profile,
+  #utility {
+    position: static;
+    pointer-events: auto;
+  }
+  #profile {
+    margin-right: auto;
+    min-width: 0;
+  }
+  #profile span + span {
+    min-width: 0;
+  }
+  #utility {
+    flex: none;
+  }
+}
+@media (max-width: 365px) {
+  #utility {
+    gap: 4px;
+  }
+  #profile {
+    gap: 4px;
+    padding-right: 6px;
+  }
+}
+@media (max-width: 440px) and (min-aspect-ratio: 92/100) {
+  #utility {
+    gap: 4px;
+  }
+  #utility .round {
+    height: 30px;
+    font-size: 16px;
+  }
+  #profile {
+    gap: 4px;
+    padding: 3px 6px 3px 3px;
   }
 }

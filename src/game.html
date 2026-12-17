@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="description" content="陪鹈鹕皮可自由骑行，和伙伴探索群岛、经营家园。参加全球、全国、全省和全市个人赛、城市接力、海岛派对、双人合作和实时竞速。">
 <meta name="theme-color" content="#4dc2f0">
-<title>鹈鹕骑行大冒险 · Pelican Ride Adventure 8.2.1</title>
+<title>鹈鹕骑行大冒险 · Pelican Ride Adventure 8.2.2</title>
 <link rel="icon" href="data:,">
 <style>/*game.css*/</style>
 </head>
@@ -13,7 +13,7 @@
 <canvas id="view" aria-label="3D 骑行、送信与海岛探索"></canvas>
 <main id="home" hidden>
  <div class="logo" role="img" aria-label="鹈鹕骑行大冒险">
-   <div class="ribbon">PICO　/　8.2.1</div>
+   <div class="ribbon">PICO　/　8.2.2</div>
    <div class="text one" aria-hidden="true"><b>鹈</b><b>鹕</b><b>骑</b><b>行</b></div>
    <div class="text two" aria-hidden="true"><b>大</b><b>冒</b><b>险</b></div>
    <i class="shine a"></i><i class="shine b"></i><i class="shine c"></i>
@@ -45,7 +45,6 @@
  <div class="pair8"><div class="stick8"><b></b></div><button class="fire8">冲刺</button></div>
  <div class="pair8 second"><div class="stick8"><b></b></div><button class="fire8">冲刺</button></div>
 </div>
-<button id="profile" hidden aria-label="我的骑手名片"></button>
 <div id="hud" hidden>
  <div id="rivals"></div><div id="raceClock" hidden></div><div id="positions" hidden></div><div id="cargo" hidden></div><button id="spray" data-control="spray" aria-label="喷水" hidden><i class="i-droplet-fill"></i><span></span></button><div id="vs" hidden></div><div id="specter" hidden></div>
  <div class="vitals">
@@ -66,13 +65,17 @@
   <div class="right"><button data-control="dash" id="dash" aria-label="冲刺"><i class="i-lightning-charge-fill"></i></button><button data-control="jump" id="jump" aria-label="跳跃，长按滑翔"><i class="i-arrow-up"></i></button></div>
  </div>
 </div>
+<div id="topbar">
+<button id="profile" hidden aria-label="我的骑手名片"></button>
 <div id="utility" hidden>
+ <a id="github" class="round" href="https://github.com/ChaoYuZhang001/pelican-ride-adventure" target="_blank" rel="noopener noreferrer" title="在新标签页打开 GitHub 仓库" aria-label="在新标签页打开 GitHub 仓库"><i class="i-github" aria-hidden="true"></i><span>GitHub</span><i class="i-arrow-up-right" aria-hidden="true"></i></a>
  <button class="round" id="language" aria-label="选择语言" aria-haspopup="dialog" title="语言"><i class="i-globe2"></i><span aria-hidden="true" id="langBadge"></span></button>
  <button class="round" id="map" title="经典选关" aria-label="经典选关"><i class="i-map-fill"></i></button>
  <button class="round" id="help" aria-label="游戏玩法" title="游戏玩法"><i class="i-question-lg"></i></button>
  <button class="round" id="audio" aria-label="声音" title="声音 (M)"><i class="i-volume-up-fill"></i></button>
  <button class="round" id="screen" aria-label="全屏" title="全屏 (F)"><i class="i-fullscreen"></i></button>
  <button class="round" id="pause" aria-label="暂停" title="暂停 (Esc)" hidden><i class="i-pause-fill"></i></button>
+</div>
 </div>
 <div id="modal" hidden>
  <section id="card" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
