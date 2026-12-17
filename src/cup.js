@@ -152,7 +152,7 @@ export function competition({ panel, start, mode, tint, game }) {
         row(
           btn('ago', ago ? '本周' : '上周', 'clock-fill'),
           btn('reload', '刷新', 'arrow-repeat'),
-          exit(),
+          command('solo', '个人赛', 'globe2'),
         ),
     )
   }

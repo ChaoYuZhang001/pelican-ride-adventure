@@ -1,0 +1,16 @@
+Pelican Ride Adventure • Community race divisions
+
+Geographic names and approximate reference points are derived from the
+GeoNames gazetteer, https://www.geonames.org/ (cities500, admin1CodesASCII,
+countryInfo), under Creative Commons Attribution 4.0 International.
+https://download.geonames.org/export/dump/
+https://creativecommons.org/licenses/by/4.0/
+
+Chinese division names and codes also use the public administrative
+division list from https://github.com/modood/Administrative-divisions-of-China
+under WTFPL 2.0. https://www.wtfpl.net/txt/copying/
+
+Adapted for this game. Selected and grouped localities, translated names,
+included aliases, rounded or added city centres, and assigned race codes.
+The list is not an official boundary map. Names and points are provided
+as-is. GeoNames and other data providers do not endorse the game.

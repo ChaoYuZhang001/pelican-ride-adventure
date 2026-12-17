@@ -1,4 +1,4 @@
-# 鹈鹕骑行大冒险 8.0.1 · Pelican Ride Adventure
+# 鹈鹕骑行大冒险 8.1.0 · Pelican Ride Adventure
 
 [**点击开始游戏**](https://chaoyuzhang001.github.io/pelican-ride-adventure/)
 
@@ -7,6 +7,15 @@
 [![鹈鹕骑行大冒险游戏封面](assets/cover.jpg)](https://chaoyuzhang001.github.io/pelican-ride-adventure/)
 
 8.0.1 修复了自由骑行穿墙、树木和桥栏碰撞、镜头遮挡、鲸背断桥重叠、坡面车轮接触和派对拥挤问题。原有本地存档继续有效。
+
+## [四级个人赛](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.1.0#solo=1)
+
+从首页「四级赛事」、排行榜或竞速码头进入。选择参赛城市，骑完本周赛道，点击「提交成绩，查看四榜」。同一条经过回放验算的成绩同时计入全球、全国、全省、全市四个榜单。点击名次卡可切换榜单，也能挑战其他骑手的公开回放。
+
+- 北京时间每周一零点轮换赛道，共六条路线。每四周为一个赛季。同一骑手每周只保留最快成绩，每 1/120 秒为一个计时单位。用时相同并列，下一名按实际人数顺延。榜单展示前 30 位骑手，个人名次始终可见。可回看上周成绩。
+- 首次有效提交后锁定本赛季的个人赛赛区，城市接力独立选队。直辖市等只有一个参赛城市的赛区，省、市两级排名相同。未选城市、离线试骑、上周追影和从存档旗继续的成绩不会上榜。
+- 赛区可手选或搜索。定位推荐由玩家主动点击，每次只请求一次。游戏在浏览器内匹配附近的城市中心，未收录的地点和边界附近可手动改选。城市为玩家选择的参赛地区，无需居住证明。名录覆盖中国 34 个省级地区和海外主要城市。
+- 完赛前后均可自行决定是否提交。需要连接服务器才能更新名次。好友邀请只包含赛事入口。
 
 ## 海风群岛
 
@@ -78,9 +87,10 @@
 - 「更多玩法 → 骑行设置」可导出本机闯关、邮路、工坊草稿和家园 JSON 文件。导入会替换这四项进度。联网身份、好友列表、已发布成绩与短片文件不在备份中。
 
 - 海岛邮路、经典冒险、工坊编辑与试骑、每日赛道、个人最佳回放和练习领骑都可以离线使用。联网功能由 Cloudflare Workers、D1 和 Durable Objects 提供。排行榜服务暂时不可用时，仍可继续本机游玩。
-- 房间内会共享昵称、配色、实时位置和比赛结果。房间数据随 WebSocket 连接结束而释放，房间比赛不进入公开榜。
+- 个人赛不会主动请求定位。点击「定位推荐城市」时浏览器按自身权限设置处理请求，游戏不保存或上传定位经纬度。选城确认后，本机只记住城市代码，使用该代码查询赛区榜单。提交后参赛城市、骑手码、昵称、配色、用时和按键回放公开。撤下记录时一并移除云端的个人赛记录和赛区。
+- 房间内会共享昵称、配色、游戏中的实时位置和比赛结果。房间数据随 WebSocket 连接结束而释放，房间比赛不进入公开榜。
 - 工坊赛道和用时由玩家主动发布，作品与最快按键回放可供他人查看和复制。撤下一条赛道也会清除这条赛道的公开用时。
-- 默认手动公开成绩。可以在左上角的骑手名片中修改昵称、开启自动公开或撤下公开记录。公开后，骑手码、昵称、配色、成绩和比赛按键回放可供他人查看或下载。好友列表保存在浏览器中，查询好友榜时会将相应骑手码传给服务端。
+- 默认手动公开成绩。可以在左上角的骑手名片中修改昵称、对经典冒险和每日挑战开启自动公开或撤下公开记录。公开后，骑手码、昵称、配色、成绩和比赛按键回放可供他人查看或下载。好友列表保存在浏览器中，查询好友榜时会将相应骑手码传给服务端。
 - 身份密钥仅保存在当前浏览器的本地存储中，并在本人请求写入时经 HTTPS 传给排行榜服务验证。服务端用散列生成公开的骑手码。游戏没有账号找回功能。更换浏览器、改用离线文件或清除数据后，可能无法管理旧成绩。需要撤下记录时请先在原浏览器操作。
 - 撤下记录会删除该骑手的服务端资料、成绩、榜单回放、工坊作品和社区用时。其他人已下载的副本与本机闯关记录会保留。旧版存档仍然可用，上榜需要在新版完整跑一局。
 
@@ -103,6 +113,7 @@ npm run build
 - `src/view.js`、`src/backdrop.js`、`src/track.js` 与 `src/actors.js` 生成三维场景及视觉效果。
 - `src/sound.js` 使用 Web Audio 生成配乐和音效。
 - `src/replay.js` 定义输入记录、播放和验算。客户端和 Worker 复用同一套物理逻辑。
+- `src/personal.js`、`src/solo.js`、`src/regions.js` 和 `server/solo.js` 负责四级个人赛、城市选择、回放验算和排名。
 - `src/league.js` 和 `src/menus.js` 负责排行榜、骑手身份和挑战分享。
 - `src/voyage.js`、`src/postoffice.js` 管理邮路、委托和成长。
 - `src/studio.js` 和 `server/studio.js` 负责编辑、社区作品和单关用时。
@@ -111,7 +122,7 @@ npm run build
 
 ## 自行部署联网服务
 
-复制此项目时请使用自己的数据库和网址。使用 Wrangler 4 登录 Cloudflare，再运行 `npx wrangler d1 create pelican-ride-league`。把返回的数据库 ID 填到 `wrangler.jsonc` 的 DB 绑定里，将 `server/worker.js` 的 site 改为自己的站点源。保留 `ROOMS` 和 `PARTIES` 绑定及对应的 `v5-room` 和 `v8-party` 迁移。D1 建表脚本可在旧版数据库上再次执行，增加城市赛与接力表。
+复制此项目时请使用自己的数据库和网址。使用 Wrangler 4 登录 Cloudflare，再运行 `npx wrangler d1 create pelican-ride-league`。把返回的数据库 ID 填到 `wrangler.jsonc` 的 DB 绑定里，将 `server/worker.js` 的 site 改为自己的站点源。保留 `ROOMS` 和 `PARTIES` 绑定及对应的 `v5-room` 和 `v8-party` 迁移。D1 建表脚本可在旧版数据库上再次执行，增加个人赛、城市赛与接力表。
 
 ```sh
 npx wrangler d1 execute pelican-ride-league --remote --file=server/schema.sql
@@ -120,4 +131,4 @@ npx wrangler deploy
 
 把 `src/league.js` 的 root 改为部署后的 Worker 网址并保留 `/v2` 路径，将 homeUrl 改为自己的游戏地址，再构建静态网页。更新赛道或物理规则时请同步部署两端，并考虑已有回放的版本兼容。
 
-Three.js、Bootstrap Icons、Baloo 2 和 Noto Sans SC 的许可见 [licenses](licenses/)。所用字体经过子集化处理。
+Three.js、Bootstrap Icons、Baloo 2 和 Noto Sans SC 的许可见 [licenses](licenses/)。所用字体经过子集化处理。城市名录与参考点选编自 [GeoNames](https://www.geonames.org/)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）等，经过合并、翻译和坐标取整处理。详见 [Places.txt](licenses/Places.txt)。

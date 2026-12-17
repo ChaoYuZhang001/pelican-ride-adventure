@@ -17,7 +17,7 @@ export function settings({ panel, data, apply }) {
     panel(
       'prefs',
       '骑行设置',
-      'SETTINGS　/　8.0',
+      'SETTINGS　/　8.1',
       '<div class="shop8">' +
         [
           ['quality', '画面质量', 'stars', ['自动', '节能', '高清'][prefs.quality]],
@@ -58,7 +58,7 @@ export function settings({ panel, data, apply }) {
             btn('yes', '替换本机进度', 'check-lg', 'cta'),
         )
       } catch {
-        alertText('无法读取，请选择由 8.0 导出的存档。')
+        alertText('无法读取，请选择由 8.x 导出的存档。')
       }
     }
   }

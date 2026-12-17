@@ -1,3 +1,4 @@
+import { getSolo, submitSolo } from './solo.js'
 import { cupWriter, getCup, getBaton } from './cup.js'
 import { verify, valid, version, trackInfo } from '../src/replay.js'
 export { PartyRoom } from './party.js'
@@ -154,6 +155,7 @@ async function handle(req, env, url) {
   if (limiter && !(await limiter.limit({ key: req.headers.get('CF-Connecting-IP') || 'test' })).success)
     fail(429, 'slow_down')
   if (method === 'GET') {
+    if (path === '/v2/solo') return getSolo(db, q)
     if (path === '/v2/cup') return getCup(db, q)
     if (path === '/v2/baton') return getBaton(db, q.get('code'))
     if (path === '/v2/courses') return readCourses(db, q)
@@ -191,6 +193,7 @@ async function handle(req, env, url) {
   if (method === 'POST') {
     const id = await identity(req)
     const data = await body(req)
+    if (path === '/v2/solo') return submitSolo(db, id, data, cleanName)
     if (path === '/v2/cup') return cupWriter(db, id, data, cleanName)
     if (path === '/v2/course') return submitCourse(db, id, data, cleanName)
     if (path === '/v2/submit') return submit(db, id, data)

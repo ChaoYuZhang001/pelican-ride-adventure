@@ -52,7 +52,7 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
     panel(
       'cinema',
       source ? '好友的骑行片段' : '骑行放映室',
-      'PICO FILMS　/　8.0',
+      'PICO FILMS　/　8.1',
       (clip
         ? '<div class="ribbon8"><b>' +
           icon('bicycle') +

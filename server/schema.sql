@@ -71,3 +71,30 @@ CREATE TABLE IF NOT EXISTS batons(
  UNIQUE(code,rider)
 );
 CREATE INDEX IF NOT EXISTS batons_expire ON batons(expires);
+
+-- Only verified finishers receive a season entry. The division comes from the server directory.
+CREATE TABLE IF NOT EXISTS solo_members (
+ season INTEGER NOT NULL,
+ rider TEXT NOT NULL REFERENCES riders(id) ON DELETE CASCADE,
+ city TEXT NOT NULL,
+ PRIMARY KEY(season,rider),
+ UNIQUE(season,rider,city)
+);
+CREATE TABLE IF NOT EXISTS solo_marks (
+ week TEXT NOT NULL,
+ rider TEXT NOT NULL,
+ season INTEGER NOT NULL,
+ city TEXT NOT NULL,
+ region TEXT NOT NULL,
+ country TEXT NOT NULL,
+ ticks INTEGER NOT NULL,
+ trace TEXT NOT NULL,
+ PRIMARY KEY(week,rider),
+ FOREIGN KEY(season,rider,city) REFERENCES solo_members(season,rider,city) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS solo_world ON solo_marks(week,ticks,rider);
+CREATE INDEX IF NOT EXISTS solo_country ON solo_marks(week,country,ticks,rider);
+CREATE INDEX IF NOT EXISTS solo_region ON solo_marks(week,region,ticks,rider);
+CREATE INDEX IF NOT EXISTS solo_city ON solo_marks(week,city,ticks,rider);
+CREATE INDEX IF NOT EXISTS solo_rider ON solo_members(rider);
+CREATE INDEX IF NOT EXISTS solo_entry ON solo_marks(season,rider,city);

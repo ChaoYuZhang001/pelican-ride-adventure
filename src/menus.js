@@ -143,13 +143,16 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
           .join('') +
         '</div>' +
         filters +
-        note(
-          (daily ? today().slice(5) + ' · ' + label(track).split(' · ')[1] + '　' : '') + desc[tab],
-        ) +
+        note((daily ? today().slice(5) + ' · ' + label(track).split(' · ')[1] + '　' : '') + desc[tab]) +
         '<div id="boardRows" aria-live="polite">' +
         delay() +
         '</div>' +
         '<div id="boardFoot"></div>' +
+        (tab === 'global'
+          ? '<button class="soft" data-a="solo">' +
+            ico('trophy-fill') +
+            '四级个人赛 · 查看同城名次</button>'
+          : '') +
         actions +
         '</div>',
     )
@@ -531,7 +534,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
             '撤下公开记录？',
             'PRIVACY',
             note(
-              '将从云端删除此骑手的昵称、成绩、城市赛记录、参与的整队接力、工坊作品和公开回放。保留本机游戏进度。',
+              '将从云端删除此骑手的昵称、成绩、个人赛赛区和记录、城市接力记录、参与的整队接力、工坊作品和公开回放。保留本机游戏进度。',
             ) + select(btn('personal', '取消', 'x-lg'), btn('erase', '确认撤下', 'check-lg')),
           )
         case 'personal':

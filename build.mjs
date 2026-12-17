@@ -7,13 +7,14 @@ const css = (
   read('src/game.css') +
   read('src/league.css') +
   read('src/islands.css') +
-  read('src/eight.css')
+  read('src/eight.css') +
+  read('src/solo.css')
 ).replaceAll(
   /asset\(([^)]+)\)/g,
   (_, file) =>
     'url(data:font/woff2;base64,' + readFileSync('assets/' + file + '.woff2').toString('base64') + ')',
 )
-const notices = ['Three', 'Baloo', 'BootIcons', 'Noto']
+const notices = ['Three', 'Baloo', 'BootIcons', 'Noto', 'Places']
   .map((p) => read('licenses/' + p + '.txt'))
   .join('\n\n')
 const js = buildSync({

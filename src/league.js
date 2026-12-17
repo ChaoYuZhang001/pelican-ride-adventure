@@ -98,7 +98,10 @@ export async function api(endpoint, payload, ms = 11000) {
 export function problem(e) {
   return (
     {
-      newweek: '新一周已开始，请刷新城市赛。',
+      newweek: '新一周已开始，请返回赛事页面刷新。',
+      division: '请选择名录中的参赛城市。',
+      soloRoute: '本周赛道已更新，请回个人赛重新出发。',
+      soloLock: '本赛季已锁定其他城市，请回个人赛刷新。',
       cityLock: '本赛季已经选好城市，请切回原来的城市。',
       reserve: '周末只能由入选骑手更新本棒。',
       batonGone: '接力已结束或链接已失效。',

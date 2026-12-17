@@ -1,6 +1,7 @@
 import { prefs, settings } from './settings.js'
 import { cinema } from './cinema.js'
 import { games } from './party.js'
+import { personalCup } from './personal.js'
 import { competition } from './cup.js'
 import { tales, boxAt } from './special.js'
 import { expedition, harbor, reward, buttons } from './port.js'
@@ -94,6 +95,7 @@ function applyPrefs() {
 }
 const films = cinema({ panel, screen, view: () => view, sound, home, game: () => g, back: result })
 const party = games({ panel, mode: () => mode, screen, render: () => view.render, sound, home })
+const solo = personalCup({ panel, start, mode: () => mode, game: () => g, tint: () => data.paint })
 const cup = competition({ panel, start, mode: () => mode, tint: () => data.paint, game: () => g })
 const port = expedition({
   panel,
@@ -150,7 +152,14 @@ function hud() {
   $('dash').classList.toggle('wait', g.energy < 0.999)
   const boss = m.battle && g.enemySeen && g.bossHits < 3
   const storm = m.storm && g.enemySeen && g.sparks < 3
-  val($('stage'), m.day ? '每日 · ' + m.name : number(index + 1) + '  ' + m.name)
+  val(
+    $('stage'),
+    g.options?.competition?.op === 'solo'
+      ? '个人赛 · ' + g.options.competition.race.name
+      : m.day
+        ? '每日 · ' + m.name
+        : number(index + 1) + '  ' + m.name,
+  )
   const progress = boss
     ? 0.72 + g.bossHits * 0.08
     : m.battle
@@ -298,12 +307,10 @@ function panel(name, title, tag, body, canClose = true) {
     body
   if (
     g?.clip &&
-    (['workEnd', 'letterEnd', 'result', 'taleEnd'].includes(name) || (name === 'cup' && !canClose))
+    (['workEnd', 'letterEnd', 'result', 'taleEnd'].includes(name) ||
+      (['cup', 'solo'].includes(name) && !canClose))
   )
-    $('card').insertAdjacentHTML(
-      'beforeend',
-      command('film-result', '精彩回放', 'play-fill', 'replay8'),
-    )
+    $('card').insertAdjacentHTML('beforeend', command('film-result', '精彩回放', 'play-fill', 'replay8'))
   $('card').scrollTop = 0
   $('card').dataset.screen = name
   const focus =
@@ -567,6 +574,7 @@ function taleResult() {
 }
 function result() {
   films.remember(g)
+  if (g.options.competition?.op === 'solo') return solo.result(g)
   if (g.options.competition) return cup.result(g)
   if (g.map.adventure?.special) return taleResult()
   if (g.options.online) {
@@ -631,9 +639,7 @@ function result() {
       rating(g.starMask) +
       '</div><div class="stats">' +
       ['得分', '小鱼', '用时']
-        .map(
-          (n, i) => '<span>' + n + '<b>' + [g.points, g.fish, formatTime(g.ticks)][i] + '</b></span>',
-        )
+        .map((n, i) => '<span>' + n + '<b>' + [g.points, g.fish, formatTime(g.ticks)][i] + '</b></span>')
         .join('') +
       '</div>' +
       '<div class="sub">' +
@@ -687,7 +693,7 @@ function dismiss() {
   if (mode.startsWith('party') || mode === 'playing') return party.stop()
   if (mode === 'tale') return storyMenu()
   if (mode.startsWith('port')) return port.choose('ride')
-  if (['more', 'story', 'party', 'cup'].includes(mode)) return home()
+  if (['more', 'story', 'party', 'cup', 'solo'].includes(mode)) return home()
   if (['multiplayer', 'connecting'].includes(mode)) return home()
   if (['studio', 'gallery', 'blueprint'].includes(mode)) {
     if (mode === 'studio') home()
@@ -719,7 +725,7 @@ function more() {
   panel(
     'more',
     '更多玩法',
-    'PICO　/　8.0',
+    'PICO　/　8.1',
     buttons([
       ['start', level() ? '继续冒险' : '经典冒险', 'play-fill', '五岛闯关'],
       ['arena', '多人竞速', 'people-fill', '2 至 4 人联网'],
@@ -763,7 +769,9 @@ function choose(a) {
     return start(t.theme, { adventure: t, open: true })
   }
   if (['echo', 'whale', 'tandem'].includes(a)) return taleStart(a)
-  if (a === 'cup') return cup.menu()
+  if (a === 'cup' || a === 'solo') return solo.open()
+  if (a === 'teamcup') return cup.menu()
+  if (a.startsWith('sr-')) return solo.choose(a.slice(3))
   if (a === 'relay') return cup.relayMenu()
   if (a.startsWith('cp-')) return cup.choose(a.slice(3))
   if (a === 'party') return party.menu()
@@ -902,7 +910,11 @@ function control(k, down) {
   } else key[k] = down
 }
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' && e.code !== 'Escape') {
+  if (mode === 'solo' && ['SELECT', 'INPUT'].includes(e.target.tagName) && e.code !== 'Tab') {
+    if (e.code === 'Escape' && e.target.tagName === 'INPUT') solo.choose('back')
+    return
+  }
+  if (e.target.tagName === 'INPUT' && e.code !== 'Escape' && e.code !== 'Tab') {
     if (e.target.id === 'partyKey') {
       if (e.key === 'Enter') party.choose('join')
       return
@@ -932,7 +944,9 @@ addEventListener('keydown', (e) => {
   const c = e.code,
     k = controlsByCode[c]
   if (c === 'Tab' && !$('modal').hidden) {
-    const buttons = [...$('card').querySelectorAll('button:not(:disabled),input:not([hidden])')],
+    const buttons = [
+        ...$('card').querySelectorAll('button:not(:disabled),input:not([hidden]),select:not(:disabled)'),
+      ].filter((el) => el.getClientRects().length),
       i = buttons.indexOf(document.activeElement)
     e.preventDefault()
     if (!buttons.length) return
@@ -1124,6 +1138,7 @@ try {
     if (
       films.invite(params) ||
       party.invite(params) ||
+      solo.invite(params) ||
       cup.invite(params) ||
       port.invite(params) ||
       arena.invite(params) ||
@@ -1164,6 +1179,5 @@ try {
 } catch (error) {
   console.error(error)
   $('loader').innerHTML =
-    icon('bicycle') +
-    '<strong>场景启动失败</strong><p>请检查 WebGL 与硬件加速是否开启，再刷新页面。</p>'
+    icon('bicycle') + '<strong>场景启动失败</strong><p>请检查 WebGL 与硬件加速是否开启，再刷新页面。</p>'
 }
