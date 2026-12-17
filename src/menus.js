@@ -1,5 +1,6 @@
 import { tr, localized } from './i18n.js'
 import { stages } from './course.js'
+import { encodeRide, decodeRide } from './scorecard.js'
 import { formatTime, trackInfo, normalTrack, dailyTrack, valid } from './replay.js'
 import {
   api,
@@ -72,7 +73,7 @@ export async function copy(text) {
     else window.prompt(tr('请复制这条挑战链接'), text)
   }
 }
-export function createMenus({ panel, start, back, game, mode, paint }) {
+export function createMenus({ panel, start, back, game, mode, paint, watch }) {
   let tab = 'global',
     index = 0,
     track = normalTrack(0),
@@ -162,6 +163,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         '</div>' +
         filters +
         note((daily ? today().slice(5) + ' · ' + label(track).split(' · ')[1] + '　' : '') + desc[tab]) +
+        '<div id="syncStatus" role="status"></div>' +
         '<div id="boardRows" aria-live="polite">' +
         delay() +
         '</div>' +
@@ -180,6 +182,17 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
       const resp = await board(tab, track)
       if (!active()) return
       if (daily && track !== dailyTrack(today())) return leaderboard('daily')
+      if (resp.offlineAt) {
+        const stamp = new Date(resp.offlineAt)
+        const time = [stamp.getHours(), stamp.getMinutes()]
+          .map((n) => String(n).padStart(2, '0'))
+          .join(':')
+        $('syncStatus').innerHTML =
+          '<span>' +
+          tr('离线 · 上次同步于 {time}', { time }) +
+          '</span>' +
+          btn('retry', tr('重新加载'), 'arrow-repeat', 'soft')
+      }
       const mine = resp.entries.find((e) => e.id === profile.id)
       const empty =
         '<div class="blank">' +
@@ -204,7 +217,8 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
           return (
             '<button class="row ' +
             (me ? 'mine' : '') +
-            '" data-a="lg-row-' +
+            (resp.offlineAt ? '" disabled' : '"') +
+            ' data-a="lg-row-' +
             e.id +
             '"><span class="pos p' +
             e.position +
@@ -224,7 +238,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
             '<small>' +
             rowTitle +
             '</small></span><span class="duel">' +
-            ico(global ? 'chevron-right' : 'wind') +
+            (resp.offlineAt ? '' : ico(global ? 'chevron-right' : 'wind')) +
             (global ? '' : tr('挑战')) +
             '</span></button>'
           )
@@ -246,7 +260,9 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
           '<div class="blank">' +
           ico('arrow-repeat') +
           '<span>' +
-          problem(e) +
+          (e.message === 'offline'
+            ? tr('实时排行榜连接失败。请换个网络或用系统浏览器重试。')
+            : problem(e)) +
           '</span>' +
           btn('retry', tr('重新加载'), null, 'soft') +
           '</div>'
@@ -377,8 +393,60 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         btn('duel', tr('开始追逐'), 'play-fill', 'cta') +
         select(
           btn('retry', tr('排行榜'), 'trophy-fill'),
+          ...(rival.id && rival.track.startsWith('island-')
+            ? [btn('rivalcard', tr('战绩卡'), 'share-fill')]
+            : []),
           ...(add ? [btn('addrival', tr('加好友'), 'plus-lg')] : []),
         ),
+    )
+  }
+  function showRide(ride) {
+    if (!ride) return alertText(tr('分享的回放无法读取。'))
+    readyToRace = ride
+    const { score, mask, fish, ticks } = ride.stats
+    const stars = [1, 2, 4]
+      .map(
+        (bit) => '<i class="i-star-fill' + (mask & bit ? ' earned' : '') + '" aria-hidden="true"></i>',
+      )
+      .join('')
+    panel(
+      'race',
+      tr('骑行战绩'),
+      'PICO  /  CLASSIC',
+      '<div class="rideCard">' +
+        '<div class="rideName">' +
+        avatar(ride.paint) +
+        safeName(ride.name) +
+        '</div>' +
+        '<div class="rideTrack">' +
+        label(ride.track) +
+        '</div>' +
+        '<strong>' +
+        tr('{n} 分', { n: fmt(score) }) +
+        '</strong>' +
+        '<div class="rideStars" role="img" aria-label="' +
+        [1, 2, 4].filter((bit) => mask & bit).length +
+        tr(' 颗海星') +
+        '">' +
+        stars +
+        '</div>' +
+        '<div class="rideStats"><span>' +
+        ico('stopwatch-fill') +
+        formatTime(ticks) +
+        '</span><span>' +
+        tr('小鱼') +
+        ' × ' +
+        fish +
+        '</span></div>' +
+        '</div>' +
+        note(tr('本机已按回放验算单关成绩。实时名次请看全球榜。')) +
+        btn('duel', tr('开始追逐'), 'play-fill', 'cta') +
+        select(
+          btn('watchride', tr('精彩回放'), 'clock-fill'),
+          btn('board-global', tr('全球榜'), 'trophy-fill'),
+          btn('copyride', tr('复制链接'), 'share-fill'),
+        ) +
+        note(tr('链接含昵称、配色和本局操作，拿到链接的人都能查看。')),
     )
   }
   function dailyMenu() {
@@ -447,6 +515,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         select(
           btn('resultboard', tr('排行榜'), 'trophy-fill'),
           btn('share', tr('分享挑战'), 'arrow-right'),
+          ...(daily ? [] : [btn('mycard', tr('战绩卡'), 'share-fill')]),
         )
       )
     }
@@ -459,6 +528,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
       tr('」公开成绩') +
       '</button>' +
       note(tr('公开昵称、配色和按键回放，加入排行榜。')) +
+      (daily ? '' : btn('mycard', tr('战绩卡'), 'share-fill', 'soft')) +
       (g.failed ? '<div class="trouble">' + g.failed + '</div>' : '')
     )
   }
@@ -544,6 +614,16 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
           return challenge()
         case 'post':
           return send(game())
+        case 'mycard':
+          return showRide(
+            decodeRide(encodeRide({ name: profile.name, paint: paint(), run: game().trace })),
+          )
+        case 'rivalcard':
+          return showRide(decodeRide(encodeRide(readyToRace)))
+        case 'watchride':
+          return watch(readyToRace.run)
+        case 'copyride':
+          return copy(homeUrl + '?v=8.2.1#ride=' + encodeRide(readyToRace))
         case 'share':
           return share(game())
         case 'copy':
@@ -587,8 +667,12 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
     }
   }
   function inviteFromURL() {
+    if (mode() !== 'home') return
+    const q = new URLSearchParams(location.hash.slice(1))
+    if (q.has('ride')) return showRide(decodeRide(q.get('ride')))
+    if (q.get('rank') === 'global') return leaderboard('global')
     const r = parseInvite(location.hash)
-    if (!r || mode() === 'game' || mode() === 'pause') return
+    if (!r) return
     try {
       history.replaceState(null, '', location.pathname + location.search)
     } catch {}

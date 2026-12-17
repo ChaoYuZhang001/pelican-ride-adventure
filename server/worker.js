@@ -225,6 +225,7 @@ export default {
     if (
       origin &&
       origin !== site &&
+      origin !== 'https://pelican.caotaihub.com' &&
       origin !== 'null' &&
       !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
     )

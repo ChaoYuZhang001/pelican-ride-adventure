@@ -1045,5 +1045,11 @@
   "合力击中巨蟹 {n} 次": {
     "one": "Your team landed {n} hit on the crab",
     "other": "Your team hit the crab {n} times"
-  }
+  },
+  "离线 · 上次同步于 {time}": "Offline · Last synced at {time}",
+  "实时排行榜连接失败。请换个网络或用系统浏览器重试。": "Can’t reach the live rankings. Try another network or open the game in your browser.",
+  "战绩卡": "Scorecard",
+  "骑行战绩": "Ride result",
+  "本机已按回放验算单关成绩。实时名次请看全球榜。": "This course score was calculated from the replay on your device. See the global board for live rankings.",
+  "链接含昵称、配色和本局操作，拿到链接的人都能查看。": "Anyone with the link can see the nickname, colors and replay."
 }

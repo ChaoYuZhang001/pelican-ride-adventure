@@ -1,10 +1,17 @@
-# 鹈鹕骑行大冒险 8.2.0 · Pelican Ride Adventure
+# 鹈鹕骑行大冒险 8.2.1 · Pelican Ride Adventure
 
-[**点击开始游戏**](https://chaoyuzhang001.github.io/pelican-ride-adventure/)
+[**点击开始游戏**](https://pelican.caotaihub.com/) · [直达全球榜](https://pelican.caotaihub.com/?v=8.2.1#rank=global) · [GitHub Pages 原入口](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.2.1)
 
 和皮可骑过海上木桥，带小企鹅去寻找海星。傍晚回到自己的岛上盖一座天文台，或者叫上朋友，来一场海滩足球。
 
 [![鹈鹕骑行大冒险游戏封面](assets/cover.jpg)](https://chaoyuzhang001.github.io/pelican-ride-adventure/)
+
+## 8.2.1 · 排行榜与战绩分享
+
+- 两个游戏入口共用同一份线上成绩。浏览器按网址分别保存骑手身份、关卡进度、好友与设置。已有玩家请继续使用原来的网址和浏览器管理成绩。
+- 排行榜优先连接游戏专用域名。读取失败或响应过慢时，游戏会尝试备用地址。提交、改名和撤下记录等写入操作只发送一次。全球榜暂时无法连接时，本标签页可显示最近 15 分钟内同步过的榜单，并标明离线和同步时间。
+- 经典冒险完赛后点「战绩卡 → 复制链接」。从「全球榜 → 骑手 → 最高分回放 → 战绩卡」也能分享已有的单关成绩。对方加载游戏页面后，无需连接排行榜即可查看得分、播放回放或与幽灵骑手比赛。
+- 战绩卡链接包含昵称、配色和本局按键记录。任何拿到链接的人都能查看和转发。清除云端记录不会使已分享的链接失效。游戏根据回放在本机重新计算单关成绩。骑手身份和实时总排名请以线上榜单为准。
 
 ## 语言
 
@@ -18,7 +25,7 @@
 
 8.0.1 修复了自由骑行穿墙、树木和桥栏碰撞、镜头遮挡、鲸背断桥重叠、坡面车轮接触和派对拥挤问题。原有本地存档继续有效。
 
-## [四级个人赛](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.2.0#solo=1)
+## [四级个人赛](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.2.1#solo=1)
 
 从首页「四级赛事」、排行榜或竞速码头进入。选择参赛城市，骑完本周赛道，点击「提交成绩，查看四榜」。同一条经过回放验算的成绩同时计入全球、全国、全省、全市四个榜单。点击名次卡可切换榜单，也能挑战其他骑手的公开回放。
 
@@ -116,7 +123,7 @@ npm test
 npm run build
 ```
 
-构建生成的 `index.html` 包含 Three.js、字体、样式和游戏代码。GitHub Pages 从 `main` 分支根目录发布。
+构建生成的 `index.html` 包含 Three.js、字体、样式和游戏代码。GitHub Pages 从 `main` 分支根目录发布。构建会把同一个文件写入 `dist/index.html`，供 Cloudflare Workers 静态资源服务使用。
 
 - `src/course.js` 和 `src/physics.js` 定义关卡、固定时间步长模拟和碰撞。
 - `src/rider.js` 通过曲柄、链条传动和双段逆向运动学协调踩踏动作。
@@ -124,7 +131,7 @@ npm run build
 - `src/sound.js` 使用 Web Audio 生成配乐和音效。
 - `src/replay.js` 定义输入记录、播放和验算。客户端和 Worker 复用同一套物理逻辑。
 - `src/personal.js`、`src/solo.js`、`src/regions.js` 和 `server/solo.js` 负责四级个人赛、城市选择、回放验算和排名。
-- `src/league.js` 和 `src/menus.js` 负责排行榜、骑手身份和挑战分享。
+- `src/league.js` 和 `src/menus.js` 负责排行榜、骑手身份和挑战分享。`src/transport.js` 处理网络切换，`src/scorecard.js` 负责单关战绩链接。
 - `src/voyage.js`、`src/postoffice.js` 管理邮路、委托和成长。
 - `src/studio.js` 和 `server/studio.js` 负责编辑、社区作品和单关用时。
 - `src/arena.js` 和 `server/room.js` 通过 WebSocket 与 Durable Objects 同步实时比赛。
@@ -132,13 +139,16 @@ npm run build
 
 ## 自行部署联网服务
 
-复制此项目时请使用自己的数据库和网址。使用 Wrangler 4 登录 Cloudflare，再运行 `npx wrangler d1 create pelican-ride-league`。把返回的数据库 ID 填到 `wrangler.jsonc` 的 DB 绑定里，将 `server/worker.js` 的 site 改为自己的站点源。保留 `ROOMS` 和 `PARTIES` 绑定及对应的 `v5-room` 和 `v8-party` 迁移。D1 建表脚本可在旧版数据库上再次执行，增加个人赛、城市赛与接力表。
+复制此项目时请使用自己的数据库和网址。使用 Wrangler 4 登录 Cloudflare，再运行 `npx wrangler d1 create pelican-ride-league`。把返回的数据库 ID 填到 `wrangler.jsonc` 的 DB 绑定里，将 `server/worker.js` 的 site 和允许的游戏来源改为自己的站点源。在 `wrangler.jsonc` 里替换或删除自定义域名 routes，只把要公开的游戏网页放进 dist。保留 `ROOMS` 和 `PARTIES` 绑定及对应的 `v5-room` 和 `v8-party` 迁移。D1 建表脚本可在旧版数据库上再次执行，增加个人赛、城市赛与接力表。
+
+在 `src/transport.js` 中替换 gameOrigin 和备用服务网址，保留接口的 `/v2` 路径。将 `src/league.js` 中 homeUrl 的 GitHub Pages 地址改为自己的网址。
 
 ```sh
+npm run build
 npx wrangler d1 execute pelican-ride-league --remote --file=server/schema.sql
 npx wrangler deploy
 ```
 
-把 `src/league.js` 的 root 改为部署后的 Worker 网址并保留 `/v2` 路径，将 homeUrl 改为自己的游戏地址，再构建静态网页。更新赛道或物理规则时请同步部署两端，并考虑已有回放的版本兼容。
+更新赛道或物理规则时请同步部署两端，并考虑已有回放的版本兼容。
 
 Three.js、Bootstrap Icons、Baloo 2 和 Noto Sans SC 的许可见 [licenses](licenses/)。所用字体经过子集化处理。城市名录与参考点选编自 [GeoNames](https://www.geonames.org/)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）等，经过合并、翻译和坐标取整处理。详见 [Places.txt](licenses/Places.txt)。

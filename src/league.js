@@ -4,8 +4,12 @@ import { dayKey, stages, paints } from './course.js'
 import { record, valid, capture, trackInfo, normalTrack, dailyTrack, player, verify } from './replay.js'
 import { advance, createGame, newKeys } from './physics.js'
 
-export const root = 'https://pelican-ride-league.zhangchaoyu123456.workers.dev/v2'
-export const homeUrl = 'https://chaoyuzhang001.github.io/pelican-ride-adventure/'
+import { gameOrigin, transport } from './transport.js'
+export { root } from './transport.js'
+export const homeUrl =
+  globalThis.location?.origin === gameOrigin
+    ? gameOrigin + '/'
+    : 'https://chaoyuzhang001.github.io/pelican-ride-adventure/'
 export const keyOf = (g) =>
   g.map.adventure
     ? g.map.adventure.author
@@ -65,36 +69,22 @@ let refDay = '',
 export const today = () =>
   refDay && Date.now() - syncStamp < 60000 && dayKey(syncStamp) === dayKey() ? refDay : dayKey()
 export async function api(endpoint, payload, ms = 11000) {
-  const c = new AbortController(),
-    timer = setTimeout(() => c.abort(), ms)
-  try {
-    let opts = {
-      signal: c.signal,
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      redirect: 'error',
-      cache: 'no-store',
+  let post
+  if (payload) {
+    await ready
+    post = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + profile.token },
+      body: JSON.stringify(payload),
     }
-    if (payload) {
-      await ready
-      opts = {
-        ...opts,
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + profile.token },
-        body: JSON.stringify(payload),
-      }
-    }
-    const response = await fetch(root + '/' + endpoint, opts)
-    const info = await response.json()
-    if (info?.day) {
-      refDay = info.day
-      syncStamp = Date.now()
-    }
-    if (!response.ok) throw Error(info.error || 'service')
-    return info
-  } finally {
-    clearTimeout(timer)
   }
+  const { ok, info } = await transport(endpoint, post, ms)
+  if (info.day) {
+    refDay = info.day
+    syncStamp = Date.now()
+  }
+  if (!ok) throw Error(info.error || 'service')
+  return info
 }
 export function problem(e) {
   return (
@@ -124,16 +114,80 @@ export function problem(e) {
     }[e.message] || tr('暂时连不上服务器，可先在本机游玩。')
   )
 }
+const snapshotKey = 'pelican.global.recent'
+function forgetBoard() {
+  try {
+    sessionStorage.removeItem(snapshotKey)
+  } catch {}
+}
+// Keep only the public global standings, for this tab and for up to 15 minutes.
+// Never show an old ranking as current or reuse another profile's view.
+function offlineBoard() {
+  try {
+    const { at, me, total, entries } = JSON.parse(sessionStorage.getItem(snapshotKey))
+    if (
+      me !== profile.id ||
+      !Number.isSafeInteger(at) ||
+      at > Date.now() ||
+      Date.now() - at > 900000 ||
+      !Number.isSafeInteger(total) ||
+      total < 1 ||
+      !Array.isArray(entries) ||
+      !entries.length ||
+      entries.length > Math.min(31, total) ||
+      !entries.every(
+        (e) =>
+          typeof e.id === 'string' &&
+          uid.test(e.id) &&
+          nameOk(e.name) &&
+          [e.paint, e.score, e.tracks, e.position].every(Number.isSafeInteger) &&
+          e.position > 0 &&
+          e.position <= total &&
+          e.score >= 0 &&
+          e.tracks >= 1 &&
+          e.tracks <= 5 &&
+          e.paint >= 0 &&
+          e.paint < paints.length,
+      )
+    )
+      return null
+    return { entries, total, offlineAt: at }
+  } catch {
+    return null
+  }
+}
 export async function board(tab, track) {
   await ready
   const q = new URLSearchParams({ board: tab === 'friends' ? 'global' : tab, track, me: profile.id })
   if (tab === 'friends') q.set('ids', [profile.id, ...profile.friends.map((f) => f.id)].join(','))
-  return api('board?' + q)
+  try {
+    const data = await api('board?' + q)
+    if (tab === 'global') {
+      forgetBoard()
+      if (data.entries.length) {
+        try {
+          sessionStorage.setItem(
+            snapshotKey,
+            JSON.stringify({ at: Date.now(), me: profile.id, total: data.total, entries: data.entries }),
+          )
+        } catch {}
+      }
+    }
+    return data
+  } catch (e) {
+    if (tab === 'global' && e.message === 'offline') {
+      const recent = offlineBoard()
+      if (recent) return recent
+      forgetBoard()
+    }
+    throw e
+  }
 }
 export async function rename(name, auto) {
   if (!nameOk(name)) throw Error('profile')
   if (!(await ready) || !persist()) throw Error('guest')
   if (profile.posted && profile.name !== name) await api('name', { name })
+  if (profile.name !== name) forgetBoard()
   profile.name = name
   profile.auto = auto
   persist()
@@ -141,6 +195,7 @@ export async function rename(name, auto) {
 export async function removeOnline() {
   await api('delete', { id: profile.id })
   profile.auto = false
+  forgetBoard()
   profile.posted = false
   profile.last = null
   persist()
@@ -203,6 +258,7 @@ export async function publish(run, paint) {
   if (!(await ready) || !persist()) throw Error('guest')
   if (!valid(run)) throw Error('inputs')
   const info = await api('submit', { name: profile.name, paint, run }, 17000)
+  forgetBoard()
   profile.id = info.id
   profile.posted = true
   profile.last = { track: run.track, board: run.track.startsWith('day-') ? 'daily' : 'fast' }

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { buildSync } from 'esbuild'
 const dev = process.argv.includes('--dev')
 const read = (path) => readFileSync(path, 'utf8')
@@ -34,6 +34,10 @@ const page = read('src/game.html')
   .replace('/*game.js*/', () => js.replace(/<\/script/gi, '<\\/script'))
   .replace('<!--licenses-->', () => '<!--\n' + notices + '\n-->')
 writeFileSync(dev ? '.dev.html' : 'index.html', page)
+if (!dev) {
+  mkdirSync('dist', { recursive: true })
+  writeFileSync('dist/index.html', page)
+}
 console.log(
   'Built ' +
     (dev ? 'development' : 'release') +

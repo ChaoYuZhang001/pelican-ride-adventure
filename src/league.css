@@ -758,3 +758,139 @@ input:focus {
     top: max(calc(var(--top) + 63px), 21%);
   }
 }
+
+#syncStatus:not(:empty) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 9px;
+  border-radius: 14px;
+  color: #7a410a;
+  background: #ffedba;
+  font: 700 14px/1.35 var(--body);
+}
+#syncStatus .soft {
+  margin: 0;
+  font-size: 14px;
+  padding: 5px 10px;
+}
+#boardRows .row:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.rideCard {
+  border: 2px solid #123c5d;
+  color: white;
+  background:
+    radial-gradient(circle at 15% 0%, #178d9b, transparent 51%),
+    linear-gradient(145deg, #106998, #0d375e);
+  border-radius: 22px;
+  padding: 17px 16px 13px;
+  margin: 6px auto 0;
+  box-shadow:
+    inset 0 3px #ffffff30,
+    0 4px #133752;
+}
+.rideName,
+.rideStats,
+.rideStats span,
+.rideStars {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.rideName {
+  font-size: 18px;
+}
+.rideName .avatar {
+  font-size: 12px;
+}
+.rideTrack {
+  margin: 9px auto 2px;
+  font: 700 15px/1.3 var(--body);
+  color: #d1f8ff;
+}
+.rideCard strong {
+  display: block;
+  font-size: clamp(35px, 10vw, 50px);
+  line-height: 1.22;
+  text-shadow: 0 3px #082f50;
+}
+.rideStars {
+  font-size: 21px;
+  color: #a2dfee55;
+  margin: 1px 0 14px;
+}
+.rideStars .earned {
+  color: #ffdb37;
+  filter: drop-shadow(0 2px #db7819);
+}
+.rideStars i:nth-child(2) {
+  transform: translateY(-3px) scale(1.18);
+}
+.rideStats {
+  border-top: 1px dashed #ffffff65;
+  padding-top: 10px;
+  font-size: 17px;
+}
+.rideStats span {
+  flex: 1;
+}
+.rideStats span + span {
+  border-left: 1px solid #ffffff65;
+}
+.rideStats i {
+  color: #7ae6ec;
+}
+#card:has(.rideCard) .leagueNote:last-child {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+@media (max-width: 480px), (max-height: 600px) {
+  .rideCard {
+    padding: 12px;
+  }
+  #card:has(.rideCard) .select > .small {
+    font-size: 13px;
+    padding: 8px 3px;
+  }
+  #card:has(.rideCard) .leagueNote {
+    margin: 9px auto;
+  }
+}
+
+@media (max-width: 360px), (max-height: 650px) {
+  #card:has(.rideCard) {
+    padding: 18px 13px 14px;
+  }
+  #card:has(.rideCard) h2 {
+    font-size: 26px;
+    margin-bottom: 9px;
+  }
+  #card:has(.rideCard) .leagueNote {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  #card:has(.rideCard) .select > .small {
+    font-size: 12px;
+    flex-direction: column;
+    gap: 0.23em;
+    padding: 6px 1px;
+    min-width: 0;
+  }
+  #card:has(.rideCard) .cta {
+    font-size: 19px;
+    margin: 5px auto 12px;
+  }
+  .rideTrack {
+    margin-top: 6px;
+  }
+  .rideStars {
+    margin-bottom: 9px;
+  }
+  .rideStats {
+    padding-top: 7px;
+  }
+}

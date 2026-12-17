@@ -65,6 +65,7 @@ let g = null,
   savedFocus
 const sound = music()
 const league = createMenus({
+  watch: (run) => films.open({ ...run, spray: [] }, true),
   panel,
   start,
   back: () => screen('home'),
