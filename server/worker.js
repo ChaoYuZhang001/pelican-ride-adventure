@@ -1,3 +1,4 @@
+import { nameOk as cleanName } from '../src/names.js'
 import { getSolo, submitSolo } from './solo.js'
 import { cupWriter, getCup, getBaton } from './cup.js'
 import { verify, valid, version, trackInfo } from '../src/replay.js'
@@ -9,7 +10,7 @@ import { dayKey } from '../src/course.js'
 
 const site = 'https://chaoyuzhang001.github.io'
 const idOk = (s) => typeof s === 'string' && /^[a-f0-9]{16}$/.test(s)
-const cleanName = (n) => typeof n === 'string' && /^[A-Za-z0-9_\u3400-\u9fff]{1,10}$/.test(n)
+
 const fail = (code, message) => {
   throw Object.assign(new Error(message), { status: code })
 }

@@ -1,3 +1,4 @@
+import { nameOk as clean } from '../src/names.js'
 import { trackInfo, verify } from '../src/replay.js'
 import { dayKey } from '../src/course.js'
 export const roomPattern = /^[A-HJ-NP-Z2-9]{6}$/
@@ -5,7 +6,6 @@ export function allowedTrack(track) {
   const o = trackInfo(track)
   return !!o && (!o.day || o.day === dayKey())
 }
-const clean = (n) => typeof n === 'string' && /^[a-zA-Z0-9_\u3400-\u9fff]{1,10}$/.test(n)
 const timeout = 135000
 // One object per private code. All race state lives on the sockets and expires
 // when the last player leaves. No high-frequency D1 writes.

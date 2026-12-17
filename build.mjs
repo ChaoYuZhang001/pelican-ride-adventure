@@ -8,7 +8,8 @@ const css = (
   read('src/league.css') +
   read('src/islands.css') +
   read('src/eight.css') +
-  read('src/solo.css')
+  read('src/solo.css') +
+  read('src/language.css')
 ).replaceAll(
   /asset\(([^)]+)\)/g,
   (_, file) =>
@@ -25,6 +26,7 @@ const js = buildSync({
   write: false,
   legalComments: 'none',
   target: 'es2020',
+  charset: 'utf8',
   define: { __DEV__: String(dev) },
 }).outputFiles[0].text
 const page = read('src/game.html')

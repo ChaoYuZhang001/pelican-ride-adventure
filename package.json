@@ -1,6 +1,6 @@
 {
   "name": "pelican-ride-adventure",
-  "version": "8.1.0",
+  "version": "8.2.0",
   "description": "鹈鹕骑行大冒险 • 3D island exploration, cycling adventures, city relays and online party games in WebGL",
   "private": true,
   "type": "module",

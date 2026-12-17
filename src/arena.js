@@ -1,3 +1,4 @@
+import { tr, localized } from './i18n.js'
 import { root, homeUrl, profile, today, safeName, paintColor } from './league.js'
 import { formatTime, trackInfo, dailyTrack, normalTrack } from './replay.js'
 import { safeCourse, scenery } from './voyage.js'
@@ -9,17 +10,17 @@ const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const randomRoom = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => alphabet[x % 32]).join('')
 export const validRoom = (s) => /^[A-HJ-NP-Z2-9]{6}$/.test(s)
-export const labels = {
-  full: '房间已满，最多四人',
-  running: '这场比赛已经出发',
-  missing: '房间已关闭或房间码有误',
-  occupied: '房间码重复，请重新创建',
-  route: '赛道已更新，请重新建房',
-  profile: '请先检查骑手名片',
-}
+export const labels = localized(() => ({
+  full: tr('房间已满，最多四人'),
+  running: tr('这场比赛已经出发'),
+  missing: tr('房间已关闭或房间码有误'),
+  occupied: tr('房间码重复，请重新创建'),
+  route: tr('赛道已更新，请重新建房'),
+  profile: tr('请先检查骑手名片'),
+}))
 const place = (t) => {
   const info = trackInfo(t)
-  return (info.adventure ? '工坊 · ' : info.day ? '今日 · ' : '') + scenery[info.index]
+  return (info.adventure ? tr('工坊 · ') : info.day ? tr('今日 · ') : '') + scenery[info.index]
 }
 export function multiplayer({ panel, start, home, game, mode, paint }) {
   let ws = null,
@@ -47,8 +48,8 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
     $('raceClock').hidden = true
     $('rivals').innerHTML = ''
     $('positions').hidden = true
-    $('pause').title = '暂停 (Esc)'
-    $('pause').setAttribute('aria-label', '暂停')
+    $('pause').title = tr('暂停 (Esc)')
+    $('pause').setAttribute('aria-label', tr('暂停'))
     $('pause').innerHTML = icon('pause-fill')
   }
   function menu(build = '', invite = '') {
@@ -61,18 +62,24 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
     const own = choice.startsWith('studio-')
     panel(
       'multiplayer',
-      '多人竞速',
+      tr('多人竞速'),
       'LIVE RACE  /  2–4',
-      '<div class="roomJoin"><input id="roomKey" aria-label="六位房间码" placeholder="输入六位房间码" maxlength="6" autocomplete="off" value="' +
+      '<div class="roomJoin"><input id="roomKey" aria-label="' +
+        tr('六位房间码') +
+        '" placeholder="' +
+        tr('输入六位房间码') +
+        '" maxlength="6" autocomplete="off" value="' +
         pending +
         '">' +
-        btn('join', '加入', 'arrow-right', 'soft') +
+        btn('join', tr('加入'), 'arrow-right', 'soft') +
         '</div>' +
-        '<div class="divider"><span>或创建房间</span></div>' +
+        '<div class="divider"><span>' +
+        tr('或创建房间') +
+        '</span></div>' +
         (own
           ? '<div class="privateTrack">' +
             icon('pencil-square') +
-            ' 自制赛道 · ' +
+            tr(' 自制赛道 · ') +
             scenery[+choice[7]] +
             '</div>'
           : '<div class="sceneGrid">' +
@@ -80,15 +87,15 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
               const t = i === 5 ? dailyTrack(today()) : normalTrack(i)
               return btn(
                 'track' + i,
-                i === 5 ? '每日挑战' : scenery[i],
+                i === 5 ? tr('每日挑战') : scenery[i],
                 '',
                 choice === t ? 'selected' : '',
               )
             }).join('') +
             '</div>') +
-        note('房内会显示你的昵称、配色与实时位置。比赛结果仅在房间内展示。') +
-        btn('create', '创建房间', 'people-fill', 'cta') +
-        note('房主发车后无法暂停，切到后台会退出比赛。'),
+        note(tr('房内会显示你的昵称、配色与实时位置。比赛结果仅在房间内展示。')) +
+        btn('create', tr('创建房间'), 'people-fill', 'cta') +
+        note(tr('房主发车后无法暂停，切到后台会退出比赛。')),
     )
   }
   function fail(reason) {
@@ -100,7 +107,7 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
   function connect(create) {
     const input = create ? '' : $('roomKey').value.trim().toUpperCase()
     if (!create && !validRoom(input)) {
-      alertText('请输入六位房间码')
+      alertText(tr('请输入六位房间码'))
       return
     }
     code = create ? randomRoom() : input
@@ -111,26 +118,26 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
       track: choice,
       code,
     })
-    panel('connecting', '正在连接房间', 'LIVE RACE', note(code) + btn('cancel', '取消', 'x-lg'))
+    panel('connecting', tr('正在连接房间'), 'LIVE RACE', note(code) + btn('cancel', tr('取消'), 'x-lg'))
     const socket = (ws = new WebSocket(root.replace(/^https:/, 'wss:') + '/room?' + q))
     bestPing = Infinity
     offset = 0
     timer = setTimeout(() => {
-      if (ws === socket && !room) fail('房间连接超时，请检查网络后重试')
+      if (ws === socket && !room) fail(tr('房间连接超时，请检查网络后重试'))
     }, 12000)
     socket.onopen = () => {
       if (socket === ws) send({ type: 'clock', t: Date.now() })
     }
     socket.onclose = (ev) => {
       if (socket === ws)
-        fail(ev.reason === 'expired' ? '房间已到期，请重新创建' : '房间连接已断开，请重新加入')
+        fail(ev.reason === 'expired' ? tr('房间已到期，请重新创建') : tr('房间连接已断开，请重新加入'))
     }
     socket.onmessage = (event) => {
       if (socket !== ws) return
       const data = JSON.parse(event.data)
       switch (data.type) {
         case 'error':
-          return fail(labels[data.error] || '连接失败')
+          return fail(labels[data.error] || tr('连接失败'))
         case 'hello':
           id = data.id
           break
@@ -181,15 +188,15 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
       .map((p, i) => {
         const desc = results
           ? p.result?.invalid
-            ? '校验失败'
+            ? tr('校验失败')
             : p.result?.out
-              ? '未完赛'
+              ? tr('未完赛')
               : p.result
                 ? formatTime(p.result.ticks)
-                : '骑行中'
+                : tr('骑行中')
           : p.ready
-            ? '已准备'
-            : '等待准备'
+            ? tr('已准备')
+            : tr('等待准备')
         return (
           '<div class="' +
           (p.id === id ? 'myLane' : '') +
@@ -199,12 +206,12 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
           icon('bicycle') +
           '</span><b>' +
           safeName(p.name) +
-          (p.id === id ? ' · 我' : '') +
+          (p.id === id ? tr(' · 我') : '') +
           '</b>' +
           (results && p.result?.ticks
             ? '<em>#' + (rows.findIndex((x) => x.result?.ticks === p.result.ticks) + 1) + '</em>'
             : room.host === p.id
-              ? '<em>房主</em>'
+              ? '<em>' + tr('房主') + '</em>'
               : '') +
           '<strong>' +
           desc +
@@ -219,30 +226,32 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
     panel(
       'room',
       place(room.track),
-      'LIVE RACE　/　' + room.riders.length + ' 人',
-      '<div class="roomCode"><span>房间码</span><strong>' +
+      'LIVE RACE　/　' + tr('{n} 人', { n: room.riders.length }),
+      '<div class="roomCode"><span>' +
+        tr('房间码') +
+        '</span><strong>' +
         code +
         '</strong>' +
-        btn('share', '复制邀请', 'link-45deg', 'soft') +
+        btn('share', tr('复制邀请'), 'link-45deg', 'soft') +
         '</div>' +
         lineup(room.riders) +
         note(
           owner
             ? room.riders.length === 1
-              ? '把邀请链接发给好友，至少两人即可开始。'
-              : '邀请的朋友都准备好后，就能发车。'
-            : '准备后请留在房间，等待房主发车。',
+              ? tr('把邀请链接发给好友，至少两人即可开始。')
+              : tr('邀请的朋友都准备好后，就能发车。')
+            : tr('准备后请留在房间，等待房主发车。'),
         ) +
         (owner
-          ? btn('go', '全员出发', 'flag-fill', 'cta', !ready)
-          : btn('ready', local()?.ready ? '取消准备' : '准备好了', 'check-lg', 'cta')) +
-        btn('leave', '退出房间', 'x-lg'),
+          ? btn('go', tr('全员出发'), 'flag-fill', 'cta', !ready)
+          : btn('ready', local()?.ready ? tr('取消准备') : tr('准备好了'), 'check-lg', 'cta')) +
+        btn('leave', tr('退出房间'), 'x-lg'),
       false,
     )
   }
   function launch() {
     const info = trackInfo(room.track)
-    if (!info) return fail('赛道不可用，请重新加入')
+    if (!info) return fail(tr('赛道不可用，请重新加入'))
     const now = Date.now()
     const left = room.start - (bestPing < Infinity ? now + offset : room.now)
     run = {
@@ -258,8 +267,8 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
       .map((p, i) => '<span id="pacer' + i + '" class="pacer" hidden>' + safeName(p.name) + '</span>')
       .join('')
     start(info.index, { open: true, online: run, day: info.day, adventure: info.adventure })
-    $('pause').title = '连按两次退出比赛 (Esc)'
-    $('pause').setAttribute('aria-label', '连按两次退出比赛')
+    $('pause').title = tr('连按两次退出比赛 (Esc)')
+    $('pause').setAttribute('aria-label', tr('连按两次退出比赛'))
     $('pause').innerHTML = icon('x-lg')
   }
   function clock(g, dt) {
@@ -267,7 +276,7 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
       time = (now - run.goAt) / 1000
     $('raceClock').hidden = time > 0.68
     $('raceClock').textContent =
-      time > 0 ? '出发！' : time < -3 ? '准备' : Math.max(1, Math.ceil(-time))
+      time > 0 ? tr('出发！') : time < -3 ? tr('准备') : Math.max(1, Math.ceil(-time))
     if (time <= 0) return 0
     if (!run.sent && now - run.last > 109) {
       const pack = (n) => Math.round(n * 1000) / 1000
@@ -296,7 +305,7 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
       others.filter((p) => p.x > g.x + g.v * Math.max(0, time - g.time) + 0.18).length +
       room.riders.filter((p) => p.id !== id && p.result?.ticks).length
     $('positions').hidden = run.sent
-    $('positions').textContent = '第 ' + position + ' 名　/　' + room.riders.length + ' 人'
+    $('positions').textContent = tr('第 {n} 名', { n: position }) + ' / ' + room.riders.length
     return Math.min(0.18, Math.max(0, time - g.time))
   }
   function end(g) {
@@ -315,20 +324,20 @@ export function multiplayer({ panel, start, home, game, mode, paint }) {
       mine = local()?.result
     panel(
       'roomEnd',
-      all ? '比赛结束' : '等待冲线',
+      all ? tr('比赛结束') : tr('等待冲线'),
       'LIVE RACE　/　' + place(room.track),
       lineup(riders, true) +
         note(
           mine?.ticks
-            ? '你的用时 ' + formatTime(mine.ticks)
+            ? tr('你的用时 ') + formatTime(mine.ticks)
             : mine
-              ? '本局未能完赛，再来一场吧。'
-              : '正在验证本局用时…',
+              ? tr('本局未能完赛，再来一场吧。')
+              : tr('正在验证本局用时…'),
         ) +
         (all && room.host === id
-          ? btn('reset', '再来一局', 'arrow-repeat', 'cta')
-          : note(all ? '等待房主重开比赛。' : '所有人完赛后，房主可发起下一局。')) +
-        btn('leave', '离开房间', 'x-lg'),
+          ? btn('reset', tr('再来一局'), 'arrow-repeat', 'cta')
+          : note(all ? tr('等待房主重开比赛。') : tr('所有人完赛后，房主可发起下一局。'))) +
+        btn('leave', tr('离开房间'), 'x-lg'),
       false,
     )
   }

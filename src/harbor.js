@@ -1,41 +1,47 @@
+import { tr, localized } from './i18n.js'
 import { trees, footprint, intersects, drive } from './shore.js'
 // Public island coordinates are in world units. All save data remains device-local.
-export const poi = [
-  ['潮汐邮局', 0, 0, 'envelope-fill', '开始海岛邮路'],
-  ['贝壳小屋', -21, 11, 'hammer', '建造我的家园'],
-  ['伙伴牧场', -28, -9, 'heart-fill', '选择同行伙伴'],
-  ['航海博物馆', -8, -22, 'collection-fill', '打开我的收藏'],
-  ['竞速码头', 17, -18, 'trophy-fill', '四级赛事与城市接力'],
-  ['灯塔驿站', 36, 6, 'flag-fill', '参与海岛特快'],
-  ['春日风车', 0, 28, 'flower1', '更换天气'],
-  ['鲸歌岛', 78, 0, 'water', '挑战鲸背邮局'],
-  ['钟摆岛', 0, -79, 'clock-fill', '挑战等我一下'],
-  ['竞技沙滩', -42, 0, 'controller', '参加海岛派对'],
-  ['珊瑚车行', 20, 17, 'bicycle', '改装自行车'],
-]
-export const gems = [
-  ['海盐风铃', 8, 1, 0, '邮局东边的小路'],
-  ['红珊瑚', -17, 7, 1, '小屋前的花丛'],
-  ['企鹅脚印', -29, -14, 2, '牧场以北'],
-  ['远航罗盘', -6, -27, 3, '博物馆的背面'],
-  ['蓝帆船', 20, -23, 4, '码头的尽头'],
-  ['灯芯石', 36, 11, 5, '灯塔南面'],
-  ['四叶草', 4, 32, 6, '风车脚下'],
-  ['鲸鱼之歌', 83, 6, 7, '穿过东面的木桥'],
-  ['旧时钟', 6, -82, 8, '北边小岛的钟楼'],
-  ['琥珀海星', -42, 6, 9, '西岸的派对沙滩'],
-  ['彩虹铃铛', 23, 21, 10, '车行的门前'],
-  ['星河化石', -12, 38, 6, '南岸的岩洞里'],
-]
-export const petNames = ['独自出发', '团团 · 小企鹅', '泡泡 · 小海豹', '阿壳 · 寄居蟹']
-export const buildings = [
-  ['海风木屋', 6, 'house-fill'],
-  ['向日葵园', 4, 'flower1'],
-  ['小船坞', 9, 'water'],
-  ['单车仓库', 8, 'bicycle'],
-  ['天文台', 12, 'moon-stars-fill'],
-  ['果汁摊', 5, 'umbrella-fill'],
-]
+export const poi = localized(() => [
+  [tr('潮汐邮局'), 0, 0, 'envelope-fill', tr('开始海岛邮路')],
+  [tr('贝壳小屋'), -21, 11, 'hammer', tr('建造我的家园')],
+  [tr('伙伴牧场'), -28, -9, 'heart-fill', tr('选择同行伙伴')],
+  [tr('航海博物馆'), -8, -22, 'collection-fill', tr('打开我的收藏')],
+  [tr('竞速码头'), 17, -18, 'trophy-fill', tr('四级赛事与城市接力')],
+  [tr('灯塔驿站'), 36, 6, 'flag-fill', tr('参与海岛特快')],
+  [tr('春日风车'), 0, 28, 'flower1', tr('更换天气')],
+  [tr('鲸歌岛'), 78, 0, 'water', tr('挑战鲸背邮局')],
+  [tr('钟摆岛'), 0, -79, 'clock-fill', tr('挑战等我一下')],
+  [tr('竞技沙滩'), -42, 0, 'controller', tr('参加海岛派对')],
+  [tr('珊瑚车行'), 20, 17, 'bicycle', tr('改装自行车')],
+])
+export const gems = localized(() => [
+  [tr('海盐风铃'), 8, 1, 0, tr('邮局东边的小路')],
+  [tr('红珊瑚'), -17, 7, 1, tr('小屋前的花丛')],
+  [tr('企鹅脚印'), -29, -14, 2, tr('牧场以北')],
+  [tr('远航罗盘'), -6, -27, 3, tr('博物馆的背面')],
+  [tr('蓝帆船'), 20, -23, 4, tr('码头的尽头')],
+  [tr('灯芯石'), 36, 11, 5, tr('灯塔南面')],
+  [tr('四叶草'), 4, 32, 6, tr('风车脚下')],
+  [tr('鲸鱼之歌'), 83, 6, 7, tr('穿过东面的木桥')],
+  [tr('旧时钟'), 6, -82, 8, tr('北边小岛的钟楼')],
+  [tr('琥珀海星'), -42, 6, 9, tr('西岸的派对沙滩')],
+  [tr('彩虹铃铛'), 23, 21, 10, tr('车行的门前')],
+  [tr('星河化石'), -12, 38, 6, tr('南岸的岩洞里')],
+])
+export const petNames = localized(() => [
+  tr('独自出发'),
+  tr('团团 · 小企鹅'),
+  tr('泡泡 · 小海豹'),
+  tr('阿壳 · 寄居蟹'),
+])
+export const buildings = localized(() => [
+  [tr('海风木屋'), 6, 'house-fill'],
+  [tr('向日葵园'), 4, 'flower1'],
+  [tr('小船坞'), 9, 'water'],
+  [tr('单车仓库'), 8, 'bicycle'],
+  [tr('天文台'), 12, 'moon-stars-fill'],
+  [tr('果汁摊'), 5, 'umbrella-fill'],
+])
 export const plots = [
   [-22, 16],
   [-30, 18],
@@ -44,7 +50,7 @@ export const plots = [
   [-13, 14],
   [-31, 11],
 ]
-export const seasons = ['晴光', '晚霞', '星夜', '阵雨', '海风']
+export const seasons = localized(() => [tr('晴光'), tr('晚霞'), tr('星夜'), tr('阵雨'), tr('海风')])
 export const islandKey = 'pelican.harbor.v8'
 export const islands = [
   [0, 0, 48],
@@ -93,17 +99,7 @@ export const defaultSave = () => ({
 export function hydrate(input) {
   const o = defaultSave()
   if (!input || typeof input !== 'object') return o
-  for (const k of [
-    'collection',
-    'shells',
-    'seen',
-    'weather',
-    'pet',
-    'rim',
-    'trail',
-    'pack',
-    'delivery',
-  ])
+  for (const k of ['collection', 'shells', 'seen', 'weather', 'pet', 'rim', 'trail', 'pack', 'delivery'])
     if (Number.isSafeInteger(input[k]) && input[k] >= 0) o[k] = input[k]
   for (const k of ['awards', 'missions', 'times'])
     if (input[k] && typeof input[k] === 'object' && !Array.isArray(input[k]))

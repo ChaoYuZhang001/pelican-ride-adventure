@@ -1,3 +1,4 @@
+import { tr, localized } from './i18n.js'
 import { stages } from './course.js'
 import { formatTime, trackInfo, normalTrack, dailyTrack, valid } from './replay.js'
 import {
@@ -21,14 +22,20 @@ import {
 } from './league.js'
 
 const $ = (id) => document.getElementById(id)
-const tabs = { global: '全球榜', fast: '极速榜', full: '全星榜', daily: '每日榜', friends: '好友榜' }
-const desc = {
-  global: '五关最高分相加，完成一关即可上榜',
-  fast: '同一赛道，用时越短排名越高',
-  full: '单次集齐三颗海星，按用时排名',
-  daily: '按得分排名，同分看用时。北京时间零点更新',
-  friends: '你和已关注骑手的五关总分',
-}
+const tabs = localized(() => ({
+  global: tr('全球榜'),
+  fast: tr('极速榜'),
+  full: tr('全星榜'),
+  daily: tr('每日榜'),
+  friends: tr('好友榜'),
+}))
+const desc = localized(() => ({
+  global: tr('五关最高分相加，完成一关即可上榜'),
+  fast: tr('同一赛道，用时越短排名越高'),
+  full: tr('单次集齐三颗海星，按用时排名'),
+  daily: tr('按得分排名，同分看用时。北京时间零点更新'),
+  friends: tr('你和已关注骑手的五关总分'),
+}))
 const fmt = (n) => Number(n).toLocaleString('en-US')
 const ico = (k) => '<i class="i-' + k + '" aria-hidden="true"></i>'
 const btn = (key, text, icon, cl = 'small') =>
@@ -45,10 +52,10 @@ export function alertText(txt) {
   noteTimer = setTimeout(() => ($('notice').hidden = true), 3200)
 }
 export async function copy(text) {
-  if (!text) return alertText('请在支持安全存储的浏览器中打开游戏')
+  if (!text) return alertText(tr('请在支持安全存储的浏览器中打开游戏'))
   try {
     await navigator.clipboard.writeText(text)
-    alertText('已复制，发给好友就能一起挑战')
+    alertText(tr('已复制，发给好友就能一起挑战'))
   } catch {
     const inp = document.createElement('textarea')
     inp.value = text
@@ -61,8 +68,8 @@ export async function copy(text) {
       ok = document.execCommand('copy')
     } catch {}
     inp.remove()
-    if (ok) alertText('已复制')
-    else window.prompt('请复制这条挑战链接', text)
+    if (ok) alertText(tr('已复制'))
+    else window.prompt(tr('请复制这条挑战链接'), text)
   }
 }
 export function createMenus({ panel, start, back, game, mode, paint }) {
@@ -76,36 +83,44 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
     $('profile').innerHTML =
       avatar(paint()) + '<span>' + safeName(profile.name) + '</span>' + ico('chevron-right')
   }
-  const delay = (text = '正在读取成绩…') =>
+  const delay = (text = tr('正在读取成绩…')) =>
     '<div class="blank busy">' + ico('arrow-repeat') + text + '</div>'
   const loading = (title) =>
     panel('league', title, 'ISLAND LEAGUE', '<div id="wait">' + delay() + '</div>')
   function openProfile() {
     panel(
       'personal',
-      '我的骑手名片',
+      tr('我的骑手名片'),
       'RIDER CARD',
       '<div class="nameBox">' +
         avatar(paint()) +
-        '<input id="nickname" type="text" aria-label="公开昵称" maxlength="10" autocomplete="off" spellcheck="false" value="' +
+        '<input id="nickname" type="text" aria-label="' +
+        tr('公开昵称') +
+        '" maxlength="10" autocomplete="off" spellcheck="false" value="' +
         safeName(profile.name) +
         '"></div>' +
-        note('昵称限 1 至 10 个汉字、字母、数字或下划线。') +
-        '<div class="riderCode">骑手码 <strong>' +
-        (profile.id || '暂不可用') +
+        note(tr('昵称限 1 至 10 个汉字、假名、韩文、英文字母、数字或下划线。')) +
+        '<div class="riderCode">' +
+        tr('骑手码 ') +
+        '<strong>' +
+        (profile.id || tr('暂不可用')) +
         '</strong>' +
-        btn('copy', '复制', '', 'soft') +
+        btn('copy', tr('复制'), '', 'soft') +
         '</div>' +
         '<label class="auto"><input id="auto" type="checkbox" ' +
         (profile.auto ? 'checked' : '') +
-        '>自动公开经典冒险与每日挑战成绩</label>' +
+        '>' +
+        tr('自动公开经典冒险与每日挑战成绩') +
+        '</label>' +
         note(
-          '公开后，其他人可以查看昵称、配色和成绩，下载按键回放进行幽灵竞速。身份保存在当前浏览器，清除数据后将无法管理旧记录。',
+          tr(
+            '公开后，其他人可以查看昵称、配色和成绩，下载按键回放进行幽灵竞速。身份保存在当前浏览器，清除数据后将无法管理旧记录。',
+          ),
         ) +
-        btn('save', '保存', 'check-lg', 'cta') +
+        btn('save', tr('保存'), 'check-lg', 'cta') +
         (profile.posted
-          ? select(btn('invite', '邀请好友', 'plus-lg'), btn('remove', '撤下记录', '', 'soft'))
-          : note('首次公开成绩后，就可以邀请好友。')),
+          ? select(btn('invite', tr('邀请好友'), 'plus-lg'), btn('remove', tr('撤下记录'), '', 'soft'))
+          : note(tr('首次公开成绩后，就可以邀请好友。'))),
     )
   }
   async function leaderboard(next = tab) {
@@ -123,19 +138,22 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         : ''
     let actions = global
       ? select(
-          btn('friend', '加好友', 'plus-lg'),
-          btn('daily', '每日挑战', 'sunset-fill'),
-          btn('train', '幽灵竞速', 'wind'),
+          btn('friend', tr('加好友'), 'plus-lg'),
+          btn('daily', tr('每日挑战'), 'sunset-fill'),
+          btn('train', tr('幽灵竞速'), 'wind'),
         )
       : select(
-          btn('train', '跟随领骑', 'wind'),
-          btn('go', daily ? '今日挑战' : '挑战本关', 'play-fill', 'small accent'),
+          btn('train', tr('跟随领骑'), 'wind'),
+          btn('go', daily ? tr('今日挑战') : tr('挑战本关'), 'play-fill', 'small accent'),
         )
     if (friends)
-      actions = select(btn('friend', '管理好友', 'plus-lg'), btn('invite', '邀请好友', 'arrow-right'))
+      actions = select(
+        btn('friend', tr('管理好友'), 'plus-lg'),
+        btn('invite', tr('邀请好友'), 'arrow-right'),
+      )
     panel(
       'league',
-      '海岛排行榜',
+      tr('海岛排行榜'),
       'ISLAND LEAGUE',
       '<div class="arena"><div class="tabs">' +
         Object.keys(tabs)
@@ -151,7 +169,8 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         (tab === 'global'
           ? '<button class="soft" data-a="solo">' +
             ico('trophy-fill') +
-            '四级个人赛 · 查看同城名次</button>'
+            tr('四级个人赛 · 查看同城名次') +
+            '</button>'
           : '') +
         actions +
         '</div>',
@@ -166,21 +185,21 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         '<div class="blank">' +
         ico(friends ? 'bicycle' : 'trophy-fill') +
         '<strong>' +
-        (friends ? '还没有好友成绩' : '等待第一位骑手') +
+        (friends ? tr('还没有好友成绩') : tr('等待第一位骑手')) +
         '</strong><span>' +
         (friends
-          ? '添加好友的骑手码，或把邀请链接分享给对方。'
-          : '通关后选择公开成绩，就能留下自己的纪录。') +
+          ? tr('添加好友的骑手码，或把邀请链接分享给对方。')
+          : tr('通关后选择公开成绩，就能留下自己的纪录。')) +
         '</span></div>'
       const html = resp.entries
         .map((e) => {
           const me = e.id === profile.id,
             score = global || daily
           const rowTitle = global
-            ? e.tracks + ' / 5 关'
+            ? e.tracks + tr(' / 5 关')
             : score
               ? formatTime(e.ticks)
-              : fmt(e.score) + ' 分'
+              : tr('{n} 分', { n: fmt(e.score) })
           const lead = score ? fmt(e.score) : formatTime(e.ticks)
           return (
             '<button class="row ' +
@@ -196,7 +215,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
             avatar(e.paint) +
             '<span class="who"><b>' +
             safeName(e.name) +
-            (me ? ' · 我' : '') +
+            (me ? tr(' · 我') : '') +
             '</b><small>#' +
             e.id.slice(-5).toUpperCase() +
             '</small></span>' +
@@ -206,7 +225,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
             rowTitle +
             '</small></span><span class="duel">' +
             ico(global ? 'chevron-right' : 'wind') +
-            (global ? '' : '挑战') +
+            (global ? '' : tr('挑战')) +
             '</span></button>'
           )
         })
@@ -214,11 +233,10 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
       $('boardRows').innerHTML = html || empty
       $('boardFoot').innerHTML =
         '<span>' +
-        (mine ? '我的排名　#' + mine.position : '我的排名　未上榜') +
+        (mine ? tr('我的排名　#') + mine.position : tr('我的排名　未上榜')) +
         '</span><span>' +
-        fmt(resp.total) +
-        ' 位骑手' +
-        (resp.total > 30 ? ' · 显示前 30' : '') +
+        tr('{n} 位骑手', { n: fmt(resp.total) }) +
+        (resp.total > 30 ? tr(' · 显示前 30') : '') +
         '</span>'
     } catch (e) {
       if (active() && daily && e.message === 'rollover' && track !== dailyTrack(today()))
@@ -230,14 +248,14 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
           '<span>' +
           problem(e) +
           '</span>' +
-          btn('retry', '重新加载', null, 'soft') +
+          btn('retry', tr('重新加载'), null, 'soft') +
           '</div>'
     }
   }
   async function rider(id) {
     const ticket = ++seq
     viewed = id
-    loading('骑手战绩')
+    loading(tr('骑手战绩'))
     try {
       const o = await api('rider?id=' + id)
       if (ticket !== seq || !$('wait')) return
@@ -257,24 +275,26 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
                 avatar(o.paint) +
                 '<span class="who"><b>' +
                 label(b.track) +
-                '</b><small>最高分回放 · ' +
+                '</b><small>' +
+                tr('最高分回放 · ') +
                 formatTime(b.ticks) +
                 '</small></span><span class="value">' +
                 fmt(b.score) +
                 '</span><span class="duel">' +
                 ico('wind') +
-                '挑战</span></button>',
+                tr('挑战') +
+                '</span></button>',
             )
             .join('') +
           '</div>' +
-          (o.bests.length ? '' : note('这位骑手还没有常规赛道记录。')) +
+          (o.bests.length ? '' : note(tr('这位骑手还没有常规赛道记录。'))) +
           select(
-            btn('retry', '返回榜单', 'trophy-fill'),
+            btn('retry', tr('返回榜单'), 'trophy-fill'),
             me
-              ? btn('invite', '分享', 'arrow-right')
+              ? btn('invite', tr('分享'), 'arrow-right')
               : added
-                ? btn('friend', '已关注', 'check-lg')
-                : btn('addview', '加好友', 'plus-lg'),
+                ? btn('friend', tr('已关注'), 'check-lg')
+                : btn('addview', tr('加好友'), 'plus-lg'),
           ),
       )
     } catch (e) {
@@ -287,12 +307,16 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
   function friend() {
     panel(
       'friends',
-      '好友骑手',
+      tr('好友骑手'),
       'FRIENDS',
-      '<div class="find"><input id="code" autocomplete="off" aria-label="骑手码或链接" maxlength="250" placeholder="输入骑手码或好友链接">' +
-        btn('add', '添加', 'plus-lg', 'soft') +
+      '<div class="find"><input id="code" autocomplete="off" aria-label="' +
+        tr('骑手码或链接') +
+        '" maxlength="250" placeholder="' +
+        tr('输入骑手码或好友链接') +
+        '">' +
+        btn('add', tr('添加'), 'plus-lg', 'soft') +
         '</div>' +
-        note('好友列表只保存在此设备，最多关注 25 位骑手。') +
+        note(tr('好友列表只保存在此设备，最多关注 25 位骑手。')) +
         '<div class="friendlist">' +
         profile.friends
           .map(
@@ -302,17 +326,20 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
               '</b><small>#' +
               f.id.slice(-5).toUpperCase() +
               '</small>' +
-              btn('remove-' + f.id, '移除', null, 'soft') +
+              btn('remove-' + f.id, tr('移除'), null, 'soft') +
               '</div>',
           )
           .join('') +
         '</div>' +
-        select(btn('board-friends', '好友榜', 'trophy-fill'), btn('invite', '邀请好友', 'arrow-right')),
+        select(
+          btn('board-friends', tr('好友榜'), 'trophy-fill'),
+          btn('invite', tr('邀请好友'), 'arrow-right'),
+        ),
     )
   }
   async function getDuel(info) {
     const ticket = ++seq
-    loading('幽灵竞速')
+    loading(tr('幽灵竞速'))
     try {
       const rival = await download(info)
       if (ticket !== seq || !$('wait')) return
@@ -329,11 +356,11 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
   }
   function showDuel(rival) {
     readyToRace = rival
-    const marker = rival.id ? '全球回放' : rival.local ? '个人最佳' : '练习搭档'
+    const marker = rival.id ? tr('全球回放') : rival.local ? tr('个人最佳') : tr('练习搭档')
     const add = rival.id && rival.id !== profile.id && !profile.friends.some((f) => f.id === rival.id)
     panel(
       'race',
-      '幽灵竞速',
+      tr('幽灵竞速'),
       'GHOST RACE',
       '<div class="pair">' +
         avatar(paint()) +
@@ -346,11 +373,11 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         safeName(rival.name) +
         '</div>' +
         note(marker + ' · ' + label(rival.track) + ' · ' + formatTime(rival.run.frames)) +
-        note('蓝色骑手会复现原来的路线，彼此不会碰撞。') +
-        btn('duel', '开始追逐', 'play-fill', 'cta') +
+        note(tr('蓝色骑手会复现原来的路线，彼此不会碰撞。')) +
+        btn('duel', tr('开始追逐'), 'play-fill', 'cta') +
         select(
-          btn('retry', '排行榜', 'trophy-fill'),
-          ...(add ? [btn('addrival', '加好友', 'plus-lg')] : []),
+          btn('retry', tr('排行榜'), 'trophy-fill'),
+          ...(add ? [btn('addrival', tr('加好友'), 'plus-lg')] : []),
         ),
     )
   }
@@ -364,7 +391,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
     track = r
     panel(
       'day',
-      '每日挑战',
+      tr('每日挑战'),
       day.replaceAll('-', ' · '),
       '<div class="dailyBadge" style="--theme:' +
         stages[info.index].color +
@@ -373,10 +400,16 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         '<strong>' +
         stages[info.index].name +
         '</strong></div>' +
-        note('每天一条共同赛道。收集小鱼和海星，用最高分争夺今日榜首。同分时用时更短者领先。') +
-        note((valid(b) ? '本机最快 ' + formatTime(b.frames) + ' · ' : '') + '每天北京时间 00:00 更新') +
-        btn('go', '即刻出发', 'play-fill', 'cta') +
-        select(btn('board-daily', '查看每日榜', 'trophy-fill'), btn('train', '幽灵竞速', 'wind')),
+        note(tr('每天一条共同赛道。收集小鱼和海星，用最高分争夺今日榜首。同分时用时更短者领先。')) +
+        note(
+          (valid(b) ? tr('本机最快 ') + formatTime(b.frames) + ' · ' : '') +
+            tr('每天北京时间 00:00 更新'),
+        ) +
+        btn('go', tr('即刻出发'), 'play-fill', 'cta') +
+        select(
+          btn('board-daily', tr('查看每日榜'), 'trophy-fill'),
+          btn('train', tr('幽灵竞速'), 'wind'),
+        ),
     )
   }
   function practice() {
@@ -384,45 +417,48 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
     if (!valid(local)) return showDuel(guide(track))
     panel(
       'practice',
-      '选择对手',
+      tr('选择对手'),
       'GHOST RACE',
       note(label(track)) +
         '<div class="how">' +
-        btn('myghost', '个人最快　' + formatTime(local.frames), 'stopwatch-fill') +
-        btn('pico', '皮可领骑', 'bicycle') +
-        btn('retry', '到排行榜挑选对手', 'trophy-fill') +
+        btn('myghost', tr('个人最快　') + formatTime(local.frames), 'stopwatch-fill') +
+        btn('pico', tr('皮可领骑'), 'bicycle') +
+        btn('retry', tr('到排行榜挑选对手'), 'trophy-fill') +
         '</div>',
     )
   }
   function postUI(g) {
     const run = g.trace,
       daily = !!g.map.day
-    if (g.unranked) return note('从存档旗重试属于练习。从起点完整通关可参加排名。')
-    if (!valid(run)) return note('本次回放超出上限，成绩仅保存在本机。')
+    if (g.unranked) return note(tr('从存档旗重试属于练习。从起点完整通关可参加排名。'))
+    if (!valid(run)) return note(tr('本次回放超出上限，成绩仅保存在本机。'))
     if (g.published) {
       const { standing: r, improved } = g.published
       return (
         '<div class="posted">' +
         ico('trophy-fill') +
-        (daily ? '每日榜' : '全球榜') +
+        (daily ? tr('每日榜') : tr('全球榜')) +
         '　#' +
         r.position +
         '　·　' +
-        fmt(r.score) +
-        ' 分' +
-        (improved?.length ? '　新纪录' : '') +
+        tr('{n} 分', { n: fmt(r.score) }) +
+        (improved?.length ? tr('　新纪录') : '') +
         '</div>' +
-        select(btn('resultboard', '排行榜', 'trophy-fill'), btn('share', '分享挑战', 'arrow-right'))
+        select(
+          btn('resultboard', tr('排行榜'), 'trophy-fill'),
+          btn('share', tr('分享挑战'), 'arrow-right'),
+        )
       )
     }
-    if (g.posting) return note('正在验证回放…')
+    if (g.posting) return note(tr('正在验证回放…'))
     return (
       '<button class="publish" data-a="lg-post">' +
       ico('trophy-fill') +
-      ' 以「' +
+      tr(' 以「') +
       profile.name +
-      '」公开成绩</button>' +
-      note('公开昵称、配色和按键回放，加入排行榜。') +
+      tr('」公开成绩') +
+      '</button>' +
+      note(tr('公开昵称、配色和按键回放，加入排行榜。')) +
       (g.failed ? '<div class="trouble">' + g.failed + '</div>' : '')
     )
   }
@@ -445,7 +481,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
   }
   function challenge() {
     if (!profile.posted) {
-      alertText('先通关并公开一次成绩，即可邀请好友')
+      alertText(tr('先通关并公开一次成绩，即可邀请好友'))
       return
     }
     const r = profile.last
@@ -492,7 +528,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         case 'train':
           return practice()
         case 'myghost':
-          return showDuel({ track, name: '我的最佳', run: profile.best[track], local: true })
+          return showDuel({ track, name: tr('我的最佳'), run: profile.best[track], local: true })
         case 'pico':
           return showDuel(guide(track))
         case 'resultboard':
@@ -519,29 +555,31 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
           const saved = $('card').lastElementChild
           const name = await follow(input)
           if (!saved?.isConnected) return
-          alertText('已关注 ' + name)
+          alertText(tr('已关注 ') + name)
           if (a === 'addrival') return showDuel(readyToRace)
           return leaderboard('friends')
         }
         case 'save':
           await rename($('nickname').value.trim(), $('auto').checked)
           title()
-          alertText('已保存骑手名片')
+          alertText(tr('已保存骑手名片'))
           return back()
         case 'remove':
           return panel(
             'personal',
-            '撤下公开记录？',
+            tr('撤下公开记录？'),
             'PRIVACY',
             note(
-              '将从云端删除此骑手的昵称、成绩、个人赛赛区和记录、城市接力记录、参与的整队接力、工坊作品和公开回放。保留本机游戏进度。',
-            ) + select(btn('personal', '取消', 'x-lg'), btn('erase', '确认撤下', 'check-lg')),
+              tr(
+                '将从云端删除此骑手的昵称、成绩、个人赛赛区和记录、城市接力记录、参与的整队接力、工坊作品和公开回放。保留本机游戏进度。',
+              ),
+            ) + select(btn('personal', tr('取消'), 'x-lg'), btn('erase', tr('确认撤下'), 'check-lg')),
           )
         case 'personal':
           return openProfile()
         case 'erase':
           await removeOnline()
-          alertText('已撤下公开记录')
+          alertText(tr('已撤下公开记录'))
           return openProfile()
       }
     } catch (e) {

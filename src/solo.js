@@ -1,3 +1,4 @@
+import { tr, localized } from './i18n.js'
 import { weekInfo, dailyMs } from './circuit.js'
 import { districts } from './districts.js'
 
@@ -11,14 +12,14 @@ export function division(city) {
   return { city, region, country: region.slice(0, 2) }
 }
 
-export const routes = [
-  ['0dabcje', '晴帆快线'],
-  ['1bjdlca', '樱花溪谷'],
-  ['2jdbacd', '萤火林道'],
-  ['3lcajbg', '极光雪桥'],
-  ['4bdgjec', '霓虹长街'],
-  ['5dcbjal', '云端环线'],
-]
+export const routes = localized(() => [
+  ['0dabcje', tr('晴帆快线')],
+  ['1bjdlca', tr('樱花溪谷')],
+  ['2jdbacd', tr('萤火林道')],
+  ['3lcajbg', tr('极光雪桥')],
+  ['4bdgjec', tr('霓虹长街')],
+  ['5dcbjal', tr('云端环线')],
+])
 export function raceWeek(now = Date.now(), ago = 0) {
   const { week, season, round, end } = weekInfo(now - ago * 7 * dailyMs)
   const index = (((season * 4 + round - 1) % routes.length) + routes.length) % routes.length

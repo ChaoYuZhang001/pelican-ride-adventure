@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import {
   missions,
   scenery,
@@ -52,12 +53,12 @@ export const progress = () => rank() + ' / 6'
 export const job = () => Math.min(5, rank())
 const pinIcons = ['water', 'flower1', 'tree-fill', 'snow2', 'buildings-fill', 'cloud-fill']
 const coords = [
-  [11, 69],
-  [27, 30],
-  [45, 65],
-  [63, 26],
-  [80, 66],
-  [91, 24],
+  [16, 72],
+  [19, 27],
+  [49, 69],
+  [51, 25],
+  [81, 71],
+  [84, 25],
 ]
 export function postOffice({ panel, start, rating }) {
   function map() {
@@ -81,7 +82,7 @@ export function postOffice({ panel, start, rating }) {
               '%"></i>',
           )
       }
-      const status = locked ? icon('lock-fill') : rec ? rating(rec.stars) : '接信'
+      const status = locked ? icon('lock-fill') : rec ? rating(rec.stars) : tr('接信')
       return (
         '<button data-a="post-' +
         i +
@@ -99,7 +100,7 @@ export function postOffice({ panel, start, rating }) {
         '<span class="islet">' +
         icon(locked && i === 5 ? 'question-lg' : pinIcons[i]) +
         '</span><strong>' +
-        (i === 5 && locked ? '神秘岛' : scenery[i]) +
+        (i === 5 && locked ? tr('神秘岛') : scenery[i]) +
         '</strong><span class="seals">' +
         status +
         '</span>' +
@@ -109,7 +110,7 @@ export function postOffice({ panel, start, rating }) {
     })
     panel(
       'atlas',
-      '海岛邮路',
+      tr('海岛邮路'),
       'PICO POST　/　' + progress(),
       '<div class="ocean">' +
         path.join('') +
@@ -127,28 +128,28 @@ export function postOffice({ panel, start, rating }) {
         ' / 6</span></div>' +
         note(
           n < 5
-            ? '送达五份邮件，揭开云层后的秘密。'
+            ? tr('送达五份邮件，揭开云层后的秘密。')
             : n < 6
-              ? '云端邮路已打开，最后一封信等着你。'
+              ? tr('云端邮路已打开，最后一封信等着你。')
               : stamps() === 6
-                ? '六枚邮戳已集齐，金羽纪念帽归你啦！'
-                : '重访各岛，集齐六枚隐藏邮戳。',
+                ? tr('六枚邮戳已集齐，金羽纪念帽归你啦！')
+                : tr('重访各岛，集齐六枚隐藏邮戳。'),
         ) +
         row(
           command(
             'post-' + selected,
-            n === 6 ? '重访云端' : '下一封信',
+            n === 6 ? tr('重访云端') : tr('下一封信'),
             'envelope-fill',
             'small accent',
           ),
-          command('post-log', '邮差手册', 'collection-fill'),
+          command('post-log', tr('邮差手册'), 'collection-fill'),
         ),
     )
   }
   function journal() {
     panel(
       'letters',
-      '邮差手册',
+      tr('邮差手册'),
       'PICO · ' + postRanks[rank()],
       '<div class="letters">' +
         missions
@@ -156,11 +157,11 @@ export function postOffice({ panel, start, rating }) {
             command(
               'post-' + i,
               '<b>' +
-                (!canEnter(log, i) ? '尚未解锁' : m.title) +
+                (!canEnter(log, i) ? tr('尚未解锁') : m.title) +
                 '</b><small>' +
                 (log[i]
-                  ? formatTime(log[i].ticks) + ' · ' + log[i].tricks + ' 次空翻'
-                  : '第 ' + (i + 1) + ' 站') +
+                  ? formatTime(log[i].ticks) + ' · ' + tr('{n} 次空翻', { n: log[i].tricks })
+                  : tr('第 {n} 站', { n: i + 1 })) +
                 '</small><span>' +
                 icon(
                   log[i]?.stamp ? 'patch-check-fill' : canEnter(log, i) ? 'chevron-right' : 'lock-fill',
@@ -173,8 +174,10 @@ export function postOffice({ panel, start, rating }) {
           )
           .join('') +
         '</div>' +
-        note('隐藏邮戳在第二颗海星附近。完成三次不同委托可获得帽徽，集齐六枚邮戳可获得金羽纪念帽。') +
-        command('post-map', '返回邮路', 'map-fill', 'small'),
+        note(
+          tr('隐藏邮戳在第二颗海星附近。完成三次不同委托可获得帽徽，集齐六枚邮戳可获得金羽纪念帽。'),
+        ) +
+        command('post-map', tr('返回邮路'), 'map-fill', 'small'),
     )
   }
   function letter(i) {
@@ -184,12 +187,14 @@ export function postOffice({ panel, start, rating }) {
     panel(
       'mail',
       m.title,
-      '第 ' + (i + 1) + ' 站　/　' + scenery[i],
+      tr('第 {n} 站', { n: i + 1 }) + '　/　' + scenery[i],
       '<div class="letter" style="--c:' +
         themeColor[i] +
         '"><div class="mailMark">' +
         icon(m.mark) +
-        '</div><b>皮可，见信好！</b><p>' +
+        '</div><b>' +
+        tr('皮可，见信好！') +
+        '</b><p>' +
         m.intro +
         '</p><div class="signed">—— ' +
         m.person +
@@ -197,16 +202,17 @@ export function postOffice({ panel, start, rating }) {
         '<div class="weight">' +
         icon('box-seam-fill') +
         m.parcel +
-        '<span>重量 ' +
-        ['', '轻', '中', '重'][m.mass] +
+        '<span>' +
+        tr('重量 ') +
+        ['', tr('轻'), tr('中'), tr('重')][m.mass] +
         '</span>' +
         (rec?.stamp ? icon('patch-check-fill') : '') +
         '</div>' +
         note(m.goal) +
-        command('post-go' + i, rec ? '再送一次' : '接单出发', 'send-fill', 'cta') +
+        command('post-go' + i, rec ? tr('再送一次') : tr('接单出发'), 'send-fill', 'cta') +
         row(
-          command('post-map', '海岛地图', 'map-fill'),
-          command('post-log', '邮差手册', 'collection-fill'),
+          command('post-map', tr('海岛地图'), 'map-fill'),
+          command('post-log', tr('邮差手册'), 'collection-fill'),
         ),
     )
   }
@@ -224,13 +230,13 @@ export function postOffice({ panel, start, rating }) {
     const r = g.report
     panel(
       'letterEnd',
-      i === 5 ? '云端来信' : '邮件送达！',
+      i === 5 ? tr('云端来信') : tr('邮件送达！'),
       'PICO POST　/　' + scenery[i],
       '<div class="delivery"><div class="rating big">' +
         rating(g.starMask) +
         '</div><div class="stampWin">' +
         icon(g.stamp ? 'patch-check-fill' : 'postcard-fill') +
-        (g.stamp ? '获得隐藏邮戳' : '邮戳未收集') +
+        (g.stamp ? tr('获得隐藏邮戳') : tr('邮戳未收集')) +
         '</div></div>' +
         '<div class="mailStory">' +
         m.end +
@@ -239,25 +245,29 @@ export function postOffice({ panel, start, rating }) {
         icon('award-fill') +
         postRanks[rank()] +
         '</strong><span>' +
-        g.tricks +
-        ' 次空翻</span><span>' +
+        tr('{n} 次空翻', { n: g.tricks }) +
+        '</span><span>' +
         formatTime(g.ticks) +
         '</span></div>' +
         note(
           !r.saved
-            ? '浏览器未能保存进度，请允许本地存储。'
-            : (r.newRank ? '晋升 · ' + r.newRank + '　' : '') + g.points + ' 分　' + g.fish + ' 条小鱼',
+            ? tr('浏览器未能保存进度，请允许本地存储。')
+            : (r.newRank ? tr('晋升 · ') + r.newRank + '　' : '') +
+                g.points +
+                tr(' 分　') +
+                g.fish +
+                tr(' 条小鱼'),
         ) +
         command(
           i === 5 ? 'post-map' : 'post-' + (i + 1),
-          i === 5 ? '查看邮路' : '下一封信',
+          i === 5 ? tr('查看邮路') : tr('下一封信'),
           i === 5 ? 'map-fill' : 'envelope-fill',
           'cta',
         ) +
         row(
-          command('again', '重送', 'arrow-repeat'),
-          command('post-map', '地图', 'map-fill'),
-          command('home', '主菜单', 'house-fill'),
+          command('again', tr('重送'), 'arrow-repeat'),
+          command('post-map', tr('地图'), 'map-fill'),
+          command('home', tr('主菜单'), 'house-fill'),
         ),
       false,
     )

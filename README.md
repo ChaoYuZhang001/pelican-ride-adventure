@@ -1,4 +1,4 @@
-# 鹈鹕骑行大冒险 8.1.0 · Pelican Ride Adventure
+# 鹈鹕骑行大冒险 8.2.0 · Pelican Ride Adventure
 
 [**点击开始游戏**](https://chaoyuzhang001.github.io/pelican-ride-adventure/)
 
@@ -6,9 +6,19 @@
 
 [![鹈鹕骑行大冒险游戏封面](assets/cover.jpg)](https://chaoyuzhang001.github.io/pelican-ride-adventure/)
 
+## 语言
+
+[简体中文](https://chaoyuzhang001.github.io/pelican-ride-adventure/?lang=zh-CN) · [繁體中文](https://chaoyuzhang001.github.io/pelican-ride-adventure/?lang=zh-TW) · [English](https://chaoyuzhang001.github.io/pelican-ride-adventure/?lang=en) · [日本語](https://chaoyuzhang001.github.io/pelican-ride-adventure/?lang=ja) · [한국어](https://chaoyuzhang001.github.io/pelican-ride-adventure/?lang=ko)
+
+8.2.0 新增五种界面语言。首次打开时按浏览器偏好选择，找不到支持的语言时使用英语。在首页右上角点击地球图标，或从「更多玩法 → 骑行设置 → 语言」切换。选择保存在当前浏览器中，可随时恢复「跟随浏览器」。上面的语言链接只指定本次打开的语言。
+
+- 骑手身份、存档、关卡、回放和比赛记录跨语言共用。切换语言不会改名。昵称可使用汉字、假名、韩文、英文字母、数字和下划线，长度为 1 至 10 个字符。
+- 赛事支持用不同文字搜索同一赛区。例如「杭州」「Hangzhou」「항저우」都可以找到杭州。部分地名沿用当地拼写或拉丁字母转写。界面语言不会触发定位或替你报名。
+- 译文和显示字体随单个 HTML 文件一起提供。离线可切换语言、游玩本地模式，联网服务需要网络连接。
+
 8.0.1 修复了自由骑行穿墙、树木和桥栏碰撞、镜头遮挡、鲸背断桥重叠、坡面车轮接触和派对拥挤问题。原有本地存档继续有效。
 
-## [四级个人赛](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.1.0#solo=1)
+## [四级个人赛](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.2.0#solo=1)
 
 从首页「四级赛事」、排行榜或竞速码头进入。选择参赛城市，骑完本周赛道，点击「提交成绩，查看四榜」。同一条经过回放验算的成绩同时计入全球、全国、全省、全市四个榜单。点击名次卡可切换榜单，也能挑战其他骑手的公开回放。
 

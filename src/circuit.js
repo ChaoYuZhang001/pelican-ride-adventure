@@ -1,8 +1,9 @@
+import { tr, localized } from './i18n.js'
 // UTC+8, four-week seasons. All riders use the same versioned three routes.
 import { dayKey } from './course.js'
-export const cityNames = ['杭州', '上海', '南京', '宁波']
+export const cityNames = localized(() => [tr('杭州'), tr('上海'), tr('南京'), tr('宁波')])
 export const relayRoutes = ['studio-1bdac', 'studio-4jdgc', 'studio-0aijb']
-export const relayNames = ['樱花溪桥', '霓虹渡口', '晴帆灯塔']
+export const relayNames = localized(() => [tr('樱花溪桥'), tr('霓虹渡口'), tr('晴帆灯塔')])
 export const dailyMs = 86400000
 export function weekInfo(time = Date.now()) {
   const day = dayKey(time)
@@ -59,7 +60,7 @@ export function ranks(rows) {
       const team = pick.team.map((o) => pool.find((c) => c.id === o.id && c.leg === o.leg))
       clubs.push({
         city: 4,
-        name: '华东联队',
+        name: tr('华东联队'),
         lights: small.reduce((n, o) => n + o.lights, 0),
         team,
         ticks: team.reduce((n, o) => n + o.ticks, 0),

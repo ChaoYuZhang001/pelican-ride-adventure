@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { sequence, clipFrom, playback, clipInfo, decodeClip, encodeClip } from './reel.js'
 import { icon, command, row, note, read, write } from './postoffice.js'
 import { copy, alertText } from './menus.js'
@@ -20,7 +21,7 @@ const nameOf = (c) => {
   const { index, adventure, day } = clipInfo(c)
   return (
     adventure?.title ||
-    (adventure?.author ? '工坊赛道' : (day ? '每日挑战 · ' : '') + stages[index].name)
+    (adventure?.author ? tr('工坊赛道') : (day ? tr('每日挑战 · ') : '') + stages[index].name)
   )
 }
 export function cinema({ panel, screen, view, sound, home, game, back }) {
@@ -47,12 +48,12 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
   function menu() {
     const available = exportOK()
     const blob = preview
-      ? btn('save', '下载 ' + preview.ext.toUpperCase(), 'arrow-up-right', 'small accent')
+      ? btn('save', tr('下载 ') + preview.ext.toUpperCase(), 'arrow-up-right', 'small accent')
       : ''
     panel(
       'cinema',
-      source ? '好友的骑行片段' : '骑行放映室',
-      'PICO FILMS　/　8.1',
+      source ? tr('好友的骑行片段') : tr('骑行放映室'),
+      'PICO FILMS　/　8.2',
       (clip
         ? '<div class="ribbon8"><b>' +
           icon('bicycle') +
@@ -61,23 +62,23 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
           '</b><span>' +
           formatTime(clip.frames) +
           '</span></div>' +
-          note('自动选取出发、途中亮点和抵达三个片段。回放由本局操作重新生成。') +
-          btn('watch', '精彩 15 秒', 'play-fill', 'cta') +
+          note(tr('自动选取出发、途中亮点和抵达三个片段。回放由本局操作重新生成。')) +
+          btn('watch', tr('精彩 15 秒'), 'play-fill', 'cta') +
           row(
-            btn('full', '全程回放', 'clock-fill'),
-            btn('export', '录制短片', 'broadcast', 'small', !available),
-            btn('share', '分享回放', 'share-fill'),
+            btn('full', tr('全程回放'), 'clock-fill'),
+            btn('export', tr('录制短片'), 'broadcast', 'small', !available),
+            btn('share', tr('分享回放'), 'share-fill'),
           ) +
           (preview ? row(blob) : '') +
           note(
             available
-              ? '录制时请保持前台。短片只包含游戏画面和已开启的声音。'
-              : '本浏览器暂不支持录制，可以分享回放链接。',
+              ? tr('录制时请保持前台。短片只包含游戏画面和已开启的声音。')
+              : tr('本浏览器暂不支持录制，可以分享回放链接。'),
           )
-        : note('从起点完成一次冒险或送信后，这里会保留最近的通关回放。')) +
+        : note(tr('从起点完成一次冒险或送信后，这里会保留最近的通关回放。'))) +
         row(
-          ret ? btn('return', '返回结算', 'arrow-left') : '',
-          command('home', '主菜单', 'house-fill'),
+          ret ? btn('return', tr('返回结算'), 'arrow-left') : '',
+          command('home', tr('主菜单'), 'house-fill'),
         ),
     )
   }
@@ -121,7 +122,7 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
     }
     recorder.onerror = () => {
       session.cancel = true
-      alertText('录制未完成，请重试。')
+      alertText(tr('录制未完成，请重试。'))
     }
     recorder.onstop = () => {
       if (session.cancel || !frames.length) return
@@ -131,7 +132,7 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
       }
       if ($('card').dataset.screen === 'cinema' && !reel && !$('modal').hidden) {
         menu()
-        alertText('录制完成，点击下载保存。')
+        alertText(tr('录制完成，点击下载保存。'))
       }
     }
     recorder.start(1000)
@@ -155,14 +156,14 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
     reel = playback(clip)
     if (!reel || !films) {
       reel = null
-      return alertText('回放数据已失效')
+      return alertText(tr('回放数据已失效'))
     }
     time = 0
     view().setup(reel.g)
     screen('film')
     for (const id of ['home', 'utility', 'hud', 'profile']) $(id).hidden = true
     $('film8').hidden = false
-    $('filmText').textContent = recording ? '正在录制' : full ? '全程回放' : '精彩回放'
+    $('filmText').textContent = recording ? tr('正在录制') : full ? tr('全程回放') : tr('精彩回放')
     $('holdFilm').hidden = recording
     $('holdFilm').firstElementChild.className = 'i-pause-fill'
     update(0)
@@ -171,7 +172,7 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
         record()
       } catch {
         finish(true)
-        alertText('此浏览器无法录制短片。')
+        alertText(tr('此浏览器无法录制短片。'))
       }
   }
   function update(dt) {
@@ -193,7 +194,7 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
     view().draw(dt, full ? null : { cut, t })
     sound.tick(reel.g.map.index)
     $('filmBar').style.transform = 'scaleX(' + time / len + ')'
-    $('filmTime').textContent = Math.floor(time) + ' / ' + Math.ceil(len) + ' 秒'
+    $('filmTime').textContent = Math.floor(time) + ' / ' + Math.ceil(len) + tr(' 秒')
     if (time === len) finish()
   }
   function pause() {
@@ -213,7 +214,7 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
     if (a === 'result') return open(game()?.clip)
     if (a === 'share') {
       const link = homeUrl + '#clip=' + encodeClip(clip)
-      if (link.length > 15000) return alertText('回放较长，请录制短片后分享。')
+      if (link.length > 15000) return alertText(tr('回放较长，请录制短片后分享。'))
       return copy(link)
     }
     if (a === 'save' && preview) return downloadBlob(preview.blob, 'Pico-ride-8.' + preview.ext)
@@ -233,14 +234,14 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
       if (!q.has('clip')) return false
       const c = decodeClip(q.get('clip'))
       if (c) open(c, true)
-      else alertText('分享的回放无法读取。')
+      else alertText(tr('分享的回放无法读取。'))
       return true
     },
     hidden() {
       if (reel) {
         if (recording) {
           finish(true)
-          alertText('录制已中止，请保持前台。')
+          alertText(tr('录制已中止，请保持前台。'))
         } else if (!paused) pause()
       }
     },

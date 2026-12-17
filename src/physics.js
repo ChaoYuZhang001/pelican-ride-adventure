@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { beforeSpecial, afterSpecial } from './special.js'
 import { course } from './course.js'
 
@@ -114,7 +115,7 @@ export function retryCheckpoint(g) {
     g.enemySeen = false
   }
   resetAt(g, g.checkpoint)
-  message(g, '从存档旗出发')
+  message(g, tr('从存档旗出发'))
 }
 // Simulation does not read DOM, timing or random input. Feed it exactly 120
 // steps per simulated second on every device, even during a camera transition.
@@ -148,7 +149,7 @@ export function advance(g, key, emit = () => {}) {
         emit('loss')
       } else {
         resetAt(g, g.rescue)
-        message(g, '再试一次 · 按住滑翔', 1.35)
+        message(g, tr('再试一次 · 按住滑翔'), 1.35)
         emit('retry')
       }
     }
@@ -176,16 +177,16 @@ export function advance(g, key, emit = () => {}) {
           g.bossHits++
           g.stun = 1.02
           g.points += 350
-          message(g, '喷水命中！ ' + g.bossHits + ' / 3', 1.1)
+          message(g, tr('喷水命中！ ') + g.bossHits + ' / 3', 1.1)
           emit('hit')
           if (g.bossHits === 3) {
             g.goal = g.x + 22
             for (const o of map.items) if (o.wave !== undefined && o.x > g.x) o.used = true
-            message(g, '邮路畅通！')
+            message(g, tr('邮路畅通！'))
             emit('calm')
           }
         }
-      } else if (!g.water) message(g, '先收集蓝色水滴', 0.89)
+      } else if (!g.water) message(g, tr('先收集蓝色水滴'), 0.89)
     }
     key.spray = false
   }
@@ -244,7 +245,7 @@ export function advance(g, key, emit = () => {}) {
       if (g.flipped && g.twirl <= 0) {
         g.tricks++
         g.points += 120
-        message(g, '空翻落地！ +120', 0.86)
+        message(g, tr('空翻落地！ +120'), 0.86)
         emit('style')
       }
       g.twirl = 0
@@ -280,7 +281,7 @@ export function advance(g, key, emit = () => {}) {
     while (g.x + 61 > map.storm + g.waves * 38) map.wave(g.waves++)
     if (g.x > map.storm && !g.enemySeen) {
       g.enemySeen = true
-      message(g, '风暴章鱼 · 跳起收集 3 颗光珠', 3.5)
+      message(g, tr('风暴章鱼 · 跳起收集 3 颗光珠'), 3.5)
       emit('storm')
     }
     if (g.waves > 12 && map.items.length > 140) map.discardWaves(g.x - 70)
@@ -289,7 +290,7 @@ export function advance(g, key, emit = () => {}) {
     if (!g.enemySeen && g.x >= map.battle) {
       g.enemySeen = true
       emit('storm')
-      message(g, '收集蓝色水滴，喷水命中 3 次！', 2.76)
+      message(g, tr('收集蓝色水滴，喷水命中 3 次！'), 2.76)
     }
     while (g.x + 60 > map.battle + g.waves * 34) map.wave(g.waves++)
     if (g.waves > 12 && map.items.length > 140) map.discardWaves(g.x - 60)
@@ -318,7 +319,7 @@ export function advance(g, key, emit = () => {}) {
           g.gulp = 0.49
           o.used = true
           emit('pickup', o)
-          message(g, '已装好 · ' + map.adventure.parcel, 1.2)
+          message(g, tr('已装好 · ') + map.adventure.parcel, 1.2)
         }
         break
       case 'stamp':
@@ -327,7 +328,7 @@ export function advance(g, key, emit = () => {}) {
           g.points += 350
           o.used = true
           emit('star', o)
-          message(g, '找到隐藏邮戳！', 1.25)
+          message(g, tr('找到隐藏邮戳！'), 1.25)
         }
         break
       case 'water':
@@ -336,7 +337,7 @@ export function advance(g, key, emit = () => {}) {
           o.used = true
           g.gulp = 0.4
           emit('pickup', o)
-          message(g, '已吸水 · 按 E 或点水滴喷水', 1.64)
+          message(g, tr('已吸水 · 按 E 或点水滴喷水'), 1.64)
         }
         break
       case 'fish':
@@ -362,20 +363,20 @@ export function advance(g, key, emit = () => {}) {
           g.starMask |= o.bit
           g.points += 250
           g.energy = 1
-          message(g, '海星  ' + bits(g.starMask) + ' / 3', 1.18)
+          message(g, tr('海星  ') + bits(g.starMask) + ' / 3', 1.18)
         } else if (o.kind === 'heart') {
           g.health = min(g.health + 1, 3)
           if (!(o.wave >= 3)) g.points += 50
         } else {
           g.sparks++
           g.points += 400
-          message(g, '风暴光珠  ' + g.sparks + ' / 3', 1.4)
+          message(g, tr('风暴光珠  ') + g.sparks + ' / 3', 1.4)
           if (g.sparks === 3) {
             g.goal = o.x + 19
             map.items.forEach((p) => {
               if (p.wave !== undefined && p.x > o.x + 5) p.used = true
             })
-            message(g, '风暴平息啦！', 1.6)
+            message(g, tr('风暴平息啦！'), 1.6)
             emit('calm')
           }
         }
@@ -401,7 +402,7 @@ export function advance(g, key, emit = () => {}) {
           g.buffer = 0
           if (o.kind === 'spring') {
             g.vy = 20.37
-            message(g, '蘑菇弹跳！', 0.74)
+            message(g, tr('蘑菇弹跳！'), 0.74)
           }
           emit('wind', o)
         }
@@ -410,7 +411,7 @@ export function advance(g, key, emit = () => {}) {
         if (dx <= 0) {
           o.used = true
           g.checkpoint = o.x
-          message(g, '已到达存档旗', 1.3)
+          message(g, tr('已到达存档旗'), 1.3)
           emit('flag', o)
         }
         break

@@ -1,19 +1,20 @@
+import { tr, localized } from './i18n.js'
 import { scenery, themeColor } from './voyage.js'
 // All lengths are expressed in wheel-scale world units. A lane has a continuous
 // elevation profile, cut into platforms only where an authored gap occurs.
-export const stages = [
+export const stages = localized(() => [
   {
-    name: '晴帆海岸',
+    name: tr('晴帆海岸'),
     en: 'SUNSAIL BAY',
-    sub: '跟随小鱼，跃过断桥',
+    sub: tr('跟随小鱼，跃过断桥'),
     color: '#038abb',
     speed: 8.7,
     route: ['beach', 'crab*', 'short', 'bank', 'short*', 'flag', 'crab', 'wind*', 'long', 'finish'],
   },
   {
-    name: '樱花水镇',
+    name: tr('樱花水镇'),
     en: 'SAKURA QUAY',
-    sub: '穿过樱雨，躲开水母',
+    sub: tr('穿过樱雨，躲开水母'),
     color: '#cf5279',
     speed: 9.0,
     route: [
@@ -31,9 +32,9 @@ export const stages = [
     ],
   },
   {
-    name: '萤火森林',
+    name: tr('萤火森林'),
     en: 'FIREFLY WOODS',
-    sub: '乘上风柱，寻找高空海星',
+    sub: tr('乘上风柱，寻找高空海星'),
     color: '#148666',
     speed: 9.35,
     route: [
@@ -52,9 +53,9 @@ export const stages = [
     ],
   },
   {
-    name: '极光雪岭',
+    name: tr('极光雪岭'),
     en: 'AURORA PASS',
-    sub: '控制车速，连续飞越冰谷',
+    sub: tr('控制车速，连续飞越冰谷'),
     color: '#4268b9',
     speed: 9.7,
     route: [
@@ -75,9 +76,9 @@ export const stages = [
     ],
   },
   {
-    name: '霓虹港湾',
+    name: tr('霓虹港湾'),
     en: 'NEON HARBOR',
-    sub: '收集三颗光珠，平息章鱼风暴',
+    sub: tr('收集三颗光珠，平息章鱼风暴'),
     color: '#8548be',
     speed: 10,
     route: [
@@ -95,15 +96,15 @@ export const stages = [
       'storm',
     ],
   },
-]
-export const paints = [
-  ['珊瑚红', 0xeb3422, 0],
-  ['海盐蓝', 0x178ce7, 2],
-  ['薄荷绿', 0x15b58a, 5],
-  ['晚霞紫', 0x9954ed, 8],
-  ['柠檬金', 0xffad0d, 11],
-  ['玫瑰粉', 0xff569d, 15],
-]
+])
+export const paints = localized(() => [
+  [tr('珊瑚红'), 0xeb3422, 0],
+  [tr('海盐蓝'), 0x178ce7, 2],
+  [tr('薄荷绿'), 0x15b58a, 5],
+  [tr('晚霞紫'), 0x9954ed, 8],
+  [tr('柠檬金'), 0xffad0d, 11],
+  [tr('玫瑰粉'), 0xff569d, 15],
+])
 // All players get the same daily sequence at 00:00 UTC+8. Seeded randomness
 // only selects safe, hand-authored elements and three reachable stars.
 export const dayKey = (ms = Date.now()) => new Date(ms + 8 * 3600000).toISOString().slice(0, 10)
@@ -141,7 +142,7 @@ export function course(index, day = '', adventure = null) {
       ? {
           name: scenery[index],
           en: adventure.author ? 'STUDIO' : 'PICO POST',
-          sub: adventure.goal || '跟着鱼群起跳，长按滑翔',
+          sub: adventure.goal || tr('跟着鱼群起跳，长按滑翔'),
           speed: adventure.author ? 9.15 : 8.65 + index * 0.21,
           color: themeColor[index],
           route: adventure.route,
@@ -150,7 +151,7 @@ export function course(index, day = '', adventure = null) {
         ? {
             ...stages[index],
             route: daily(day).route,
-            sub: '每日挑战 · 同一条赛道，比拼收集和速度',
+            sub: tr('每日挑战 · 同一条赛道，比拼收集和速度'),
             speed: 9.15,
           }
         : stages[index],

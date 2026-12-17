@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import {
   partyNames,
   partyRules,
@@ -15,7 +16,7 @@ import { copy, alertText } from './menus.js'
 import { reward } from './port.js'
 const btn = (k, ...a) => command('py-' + k, ...a)
 const $ = (id) => document.getElementById(id)
-const exit = () => command('home', '主菜单', 'house-fill')
+const exit = () => command('home', tr('主菜单'), 'house-fill')
 const binds = [
   ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space'],
   ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter'],
@@ -68,7 +69,7 @@ export function games({ panel, mode, screen, render, sound, home }) {
     code = validRoom(invitation) ? invitation : ''
     panel(
       'party',
-      '海岛派对',
+      tr('海岛派对'),
       'BEACH CLUB　/　1 – 4 P',
       '<div class="partyChoice">' +
         partyNames
@@ -78,7 +79,7 @@ export function games({ panel, mode, screen, render, sound, home }) {
               '<span>' +
                 name +
                 '<small>' +
-                ['个人赛 · 35 秒', '2 对 2 · 48 秒', '合作战 · 42 秒'][i] +
+                [tr('个人赛 · 35 秒'), tr('2 对 2 · 48 秒'), tr('合作战 · 42 秒')][i] +
                 '</small></span>',
               ['stars', 'flag-fill', 'droplet-fill'][i],
               i === kind ? 'tile8 picked' : 'tile8',
@@ -90,30 +91,46 @@ export function games({ panel, mode, screen, render, sound, home }) {
         partyRules[kind] +
         '</div>' +
         row(
-          btn('solo', '单人练习', 'controller', 'small accent'),
-          btn('two', '双人同屏', 'keyboard'),
-          btn('host', '创建房间', 'broadcast'),
+          btn('solo', tr('单人练习'), 'controller', 'small accent'),
+          btn('two', tr('双人同屏'), 'keyboard'),
+          btn('host', tr('创建房间'), 'broadcast'),
         ) +
-        '<div class="roomJoin"><input id="partyKey" aria-label="派对房间码" placeholder="6 位派对房间码" value="' +
+        '<div class="roomJoin"><input id="partyKey" aria-label="' +
+        tr('派对房间码') +
+        '" placeholder="' +
+        tr('6 位派对房间码') +
+        '" value="' +
         code +
         '" maxlength="6" autocomplete="off" spellcheck="false">' +
-        btn('join', '加入派对', 'arrow-right', 'small' + (code ? ' accent' : '')) +
+        btn('join', tr('加入派对'), 'arrow-right', 'small' + (code ? ' accent' : '')) +
         '</div>' +
-        note('联网房间支持 2 至 4 人。其他席位由电脑补齐。加入后展示你的昵称。') +
-        row(btn('help', '操作说明', 'question-lg'), command('arena', '多人竞速', 'bicycle'), exit()),
+        note(tr('联网房间支持 2 至 4 人。其他席位由电脑补齐。加入后展示你的昵称。')) +
+        row(
+          btn('help', tr('操作说明'), 'question-lg'),
+          command('arena', tr('多人竞速'), 'bicycle'),
+          exit(),
+        ),
     )
   }
   function help() {
     panel(
       'partyHelp',
-      '派对操作',
+      tr('派对操作'),
       'BEACH CLUB',
-      '<div class="cupRules"><b>单人或联网</b>W A S D 或方向键移动，空格施放技能。手机拖动左下摇杆，右手按技能。头顶有标记的是你。<b>双人同屏</b>玩家一使用 W A S D 和空格，玩家二使用方向键和回车。触屏时两人各控制一侧摇杆与技能。<b>' +
+      '<div class="cupRules"><b>' +
+        tr('单人或联网') +
+        '</b>' +
+        tr('W A S D 或方向键移动，空格施放技能。手机拖动左下摇杆，右手按技能。头顶有标记的是你。') +
+        '<b>' +
+        tr('双人同屏') +
+        '</b>' +
+        tr('玩家一使用 W A S D 和空格，玩家二使用方向键和回车。触屏时两人各控制一侧摇杆与技能。') +
+        '<b>' +
         partyNames[kind] +
         '</b>' +
         partyRules[kind] +
         '</div>' +
-        row(btn('menu', '返回派对', 'arrow-left')),
+        row(btn('menu', tr('返回派对'), 'arrow-left')),
     )
   }
   function lobby() {
@@ -122,12 +139,12 @@ export function games({ panel, mode, screen, render, sound, home }) {
       me = room.riders.find((p) => p.id === id)
     panel(
       'party',
-      '好友派对',
-      partyNames[kind] + '　/　' + room.riders.length + ' 人',
+      tr('好友派对'),
+      partyNames[kind] + '　/　' + tr('{n} 人', { n: room.riders.length }),
       '<div class="roomCode"><strong id="partyCode">' +
         code +
         '</strong>' +
-        btn('copy', '邀请好友', 'share-fill', 'soft') +
+        btn('copy', tr('邀请好友'), 'share-fill', 'soft') +
         '</div>' +
         '<div class="cupList">' +
         Array.from({ length: 4 }, (_, i) => {
@@ -138,9 +155,15 @@ export function games({ panel, mode, screen, render, sound, home }) {
             '">' +
             icon('bicycle') +
             '</em><span>' +
-            (p ? safeName(p.name) + (p.id === id ? ' · 我' : '') : botNames[i]) +
+            (p ? safeName(p.name) + (p.id === id ? tr(' · 我') : '') : botNames[i]) +
             '</span><strong>' +
-            (!p ? '电脑补位' : p.id === room.host ? '房主' : p.ready ? '已准备' : '等待中') +
+            (!p
+              ? tr('电脑补位')
+              : p.id === room.host
+                ? tr('房主')
+                : p.ready
+                  ? tr('已准备')
+                  : tr('等待中')) +
             '</strong></div>'
           )
         }).join('') +
@@ -149,19 +172,19 @@ export function games({ panel, mode, screen, render, sound, home }) {
         (host
           ? btn(
               'go',
-              '开始派对',
+              tr('开始派对'),
               'play-fill',
               'cta',
               room.riders.length < 2 || room.riders.some((p) => !p.ready),
             )
-          : btn('ready', me?.ready ? '取消准备' : '我准备好了', 'check-lg', 'cta')) +
-        row(btn('menu', '离开房间', 'arrow-left')),
+          : btn('ready', me?.ready ? tr('取消准备') : tr('我准备好了'), 'check-lg', 'cta')) +
+        row(btn('menu', tr('离开房间'), 'arrow-left')),
       false,
     )
   }
   function join(create) {
     const newCode = create ? randomRoom() : $('partyKey').value.trim().toUpperCase()
-    if (!validRoom(newCode)) return alertText('请填写 6 位派对房间码')
+    if (!validRoom(newCode)) return alertText(tr('请填写 6 位派对房间码'))
     reset()
     code = newCode
     const q = new URLSearchParams({
@@ -173,9 +196,9 @@ export function games({ panel, mode, screen, render, sound, home }) {
     })
     panel(
       'party',
-      '正在连接',
+      tr('正在连接'),
       partyNames[kind],
-      note('正在进入派对房间…') + btn('menu', '取消', 'x-lg'),
+      note(tr('正在进入派对房间…')) + btn('menu', tr('取消'), 'x-lg'),
     )
     const socket = (ws = new WebSocket(root.replace(/^http/, 'ws') + '/party?' + q))
     function error(message) {
@@ -184,13 +207,13 @@ export function games({ panel, mode, screen, render, sound, home }) {
       menu()
       alertText(message)
     }
-    timer = setTimeout(() => error('连接超时，请稍后再试'), 12000)
-    socket.onclose = () => error('派对房间已关闭，可以重新加入。')
+    timer = setTimeout(() => error(tr('连接超时，请稍后再试')), 12000)
+    socket.onclose = () => error(tr('派对房间已关闭，可以重新加入。'))
     socket.onmessage = (e) => {
       if (socket !== ws) return
       const m = JSON.parse(e.data)
       clearTimeout(timer)
-      if (m.type === 'error') return error(labels[m.error] || '连接失败')
+      if (m.type === 'error') return error(labels[m.error] || tr('连接失败'))
       if (m.type === 'hello') id = m.id
       if (m.type === 'room') {
         room = m
@@ -224,10 +247,10 @@ export function games({ panel, mode, screen, render, sound, home }) {
       online?.riders[i]
         ? safeName(online.riders[i].name)
         : !online && i === 0
-          ? '一号'
+          ? tr('一号')
           : duo && i === 1
-            ? '二号'
-            : n + ' · 电脑',
+            ? tr('二号')
+            : n + tr(' · 电脑'),
     )
     match = makeParty(kind)
     scene = stadium(render(), kind)
@@ -236,8 +259,8 @@ export function games({ panel, mode, screen, render, sound, home }) {
     $('games8').hidden = false
     $('games8').classList.toggle('two', two)
     $('hints8').textContent = two
-      ? '1P　WASD ＋ 空格　　2P　方向键 ＋ 回车'
-      : 'WASD / 方向键 移动　　 空格 ' + skillNames[kind] + '　　 Esc 退出'
+      ? tr('1P　WASD ＋ 空格　　2P　方向键 ＋ 回车')
+      : tr('WASD / 方向键 移动　　 空格 ') + skillNames[kind] + tr('　　 Esc 退出')
     $('stop8').firstElementChild.className = ws ? 'i-x-lg' : 'i-pause-fill'
     for (const b of document.querySelectorAll('.fire8')) b.textContent = skillNames[kind]
     $('players8').innerHTML = names
@@ -246,7 +269,7 @@ export function games({ panel, mode, screen, render, sound, home }) {
           '<span style="--team:' +
           teamColor(i, kind) +
           '">' +
-          (i === seat ? '我' : two && i === 1 ? '2P' : n.split(' ·')[0]) +
+          (i === seat ? tr('我') : two && i === 1 ? '2P' : n.split(' ·')[0]) +
           ' <b id="points8' +
           i +
           '">0</b></span>',
@@ -267,37 +290,36 @@ export function games({ panel, mode, screen, render, sound, home }) {
       p = s.players[seat]
     scene.draw(s, dt, seat)
     const status = $('partyTime')
-    status.textContent = Math.ceil((s.end - s.tick) / 60) + ' 秒'
+    status.textContent = Math.ceil((s.end - s.tick) / 60) + tr(' 秒')
     $('gameTitle8').textContent =
       kind === 0
-        ? '金鱼争夺战'
+        ? tr('金鱼争夺战')
         : kind === 1
-          ? '红 ' + s.score[0] + '　·　' + s.score[1] + ' 蓝'
-          : '巨蟹 ' + s.boss.hp + ' / ' + s.boss.max
+          ? tr('红 ') + s.score[0] + '　·　' + s.score[1] + tr(' 蓝')
+          : tr('巨蟹 ') + s.boss.hp + ' / ' + s.boss.max
     for (const p of s.players) $('points8' + p.i).textContent = p.points
     const words =
       countdown > 0
-        ? (s.kind === 1 ? (seat % 2 ? '蓝队向左　' : '红队向右　') : '') + Math.ceil(countdown)
+        ? (s.kind === 1 ? (seat % 2 ? tr('蓝队向左　') : tr('红队向右　')) : '') + Math.ceil(countdown)
         : s.ball.goal
-          ? '进球啦！'
+          ? tr('进球啦！')
           : s.tick < 32
-            ? '出发！'
+            ? tr('出发！')
             : s.kind === 2 && s.boss.pulse >= 188 && s.boss.pulse < 231
-              ? '躲开红圈！'
+              ? tr('躲开红圈！')
               : ''
     $('partyAlert').textContent = words
     $('partyAlert').hidden = !words
     const hints =
       kind === 2 && Math.hypot(p.x - s.boss.x, p.z - s.boss.z) > 7.6
-        ? '靠近巨蟹'
+        ? tr('靠近巨蟹')
         : p.stun
-          ? '眩晕'
+          ? tr('眩晕')
           : p.cool
             ? skillNames[kind] + ' ' + (p.cool / 60).toFixed(1)
-            : skillNames[kind] + '就绪'
+            : skillNames[kind] + tr('就绪')
     $('skillStatus').textContent = hints
-    if (prevPoints < p.points)
-      sound.play(kind === 2 ? 'send' : 'fish', { chain: Math.max(1, p.points) })
+    if (prevPoints < p.points) sound.play(kind === 2 ? 'send' : 'fish', { chain: Math.max(1, p.points) })
     if (!prevGoal && s.ball.goal) sound.play('star')
     prevPoints = p.points
     prevGoal = s.ball.goal
@@ -329,17 +351,17 @@ export function games({ panel, mode, screen, render, sound, home }) {
     const title =
       kind === 2
         ? v === 'win'
-          ? '灯塔保卫成功！'
-          : '巨蟹逃走了'
+          ? tr('灯塔保卫成功！')
+          : tr('巨蟹逃走了')
         : v === 'draw'
-          ? '平分秋色！'
+          ? tr('平分秋色！')
           : kind === 1
             ? match.score[0] > match.score[1]
-              ? '红队获胜！'
-              : '蓝队获胜！'
+              ? tr('红队获胜！')
+              : tr('蓝队获胜！')
             : v === 'win'
-              ? '金鱼冠军！'
-              : '争夺战结束'
+              ? tr('金鱼冠军！')
+              : tr('争夺战结束')
     if (!resultShown) {
       resultShown = true
       reward(v === 'win' ? 'party' : 'partyPlayed', v === 'win' ? 6 : 2)
@@ -348,11 +370,11 @@ export function games({ panel, mode, screen, render, sound, home }) {
     panel(
       'partyResult',
       title,
-      partyNames[kind] + '　/　+' + (v === 'win' ? 6 : 2) + ' 贝壳',
+      partyNames[kind] + '　/　+' + (v === 'win' ? 6 : 2) + tr(' 贝壳'),
       (kind === 1
-        ? note('红队 ' + match.score[0] + '　·　' + match.score[1] + ' 蓝队')
+        ? note(tr('红队 ') + match.score[0] + '　·　' + match.score[1] + tr(' 蓝队'))
         : kind === 2
-          ? note('合力击中巨蟹 ' + (match.boss.max - match.boss.hp) + ' 次')
+          ? note(tr('合力击中巨蟹 {n} 次', { n: match.boss.max - match.boss.hp }))
           : '') +
         '<div class="cupList">' +
         [...match.players]
@@ -368,18 +390,17 @@ export function games({ panel, mode, screen, render, sound, home }) {
               '</em><span>' +
               names[p.i] +
               '</span><strong>' +
-              p.points +
-              [' 分', ' 球', ' 次'][kind] +
+              tr(['{n} 分', '{n} 球', '{n} 次'][kind], { n: p.points }) +
               '</strong></div>',
           )
           .join('') +
         '</div>' +
         (ws
           ? room.host === id
-            ? btn('reset', '回到房间', 'arrow-repeat', 'cta')
-            : note('等待房主开启下一局。')
-          : btn(two ? 'two' : 'solo', '再来一局', 'arrow-repeat', 'cta')) +
-        row(btn('back', '其他派对', 'controller'), exit()),
+            ? btn('reset', tr('回到房间'), 'arrow-repeat', 'cta')
+            : note(tr('等待房主开启下一局。'))
+          : btn(two ? 'two' : 'solo', tr('再来一局'), 'arrow-repeat', 'cta')) +
+        row(btn('back', tr('其他派对'), 'controller'), exit()),
       false,
     )
   }
@@ -399,11 +420,11 @@ export function games({ panel, mode, screen, render, sound, home }) {
     if (ws) return home()
     panel(
       'partyPause',
-      '暂停派对',
+      tr('暂停派对'),
       partyNames[kind],
       note(partyRules[kind]) +
-        btn('resume', '继续', 'play-fill', 'cta') +
-        row(btn('back', '其他派对', 'controller'), exit()),
+        btn('resume', tr('继续'), 'play-fill', 'cta') +
+        row(btn('back', tr('其他派对'), 'controller'), exit()),
     )
   }
   function key(code, down) {

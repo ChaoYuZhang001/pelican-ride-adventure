@@ -1,3 +1,5 @@
+import { languageMenu, selectLocale } from './language.js'
+import { tr } from './i18n.js'
 import { prefs, settings } from './settings.js'
 import { cinema } from './cinema.js'
 import { games } from './party.js'
@@ -114,7 +116,7 @@ const post = postOffice({ panel, start, rating })
 function audioState() {
   sound.set(data.sound)
   $('audio').innerHTML = icon(data.sound ? 'volume-up-fill' : 'volume-mute-fill')
-  $('audio').setAttribute('aria-label', data.sound ? '静音' : '开启声音')
+  $('audio').setAttribute('aria-label', data.sound ? tr('静音') : tr('开启声音'))
 }
 function hud() {
   const m = g.map,
@@ -127,7 +129,7 @@ function hud() {
   const story = m.adventure && !m.adventure.author
   $('spray').hidden = $('cargo').hidden = !story
   if (story) {
-    val($('cargo'), m.adventure.parcel + ' · ' + (g.stamp ? '已盖戳' : '配送中'))
+    val($('cargo'), m.adventure.parcel + ' · ' + (g.stamp ? tr('已盖戳') : tr('配送中')))
     val($('spray').lastElementChild, (touch() ? '' : 'E · ') + g.water)
     $('spray').classList.toggle('empty', !g.water)
   }
@@ -138,11 +140,11 @@ function hud() {
     const delta = g.x - g.duel.game.x
     const diff =
       Math.abs(delta) < 0.12
-        ? '并驾齐驱'
+        ? tr('并驾齐驱')
         : delta > 0
-          ? '你领先 ' + delta.toFixed(1) + ' m'
-          : '你落后 ' + (-delta).toFixed(1) + ' m'
-    val($('vs'), g.duel.name + ' · ' + (g.duel.game.phase === 'finish' ? '已抵达' : diff))
+          ? tr('你领先 ') + delta.toFixed(1) + ' m'
+          : tr('你落后 ') + (-delta).toFixed(1) + ' m'
+    val($('vs'), g.duel.name + ' · ' + (g.duel.game.phase === 'finish' ? tr('已抵达') : diff))
   }
   if ($('stars').dataset.mask !== String(g.starMask)) {
     $('stars').dataset.mask = g.starMask
@@ -155,9 +157,9 @@ function hud() {
   val(
     $('stage'),
     g.options?.competition?.op === 'solo'
-      ? '个人赛 · ' + g.options.competition.race.name
+      ? tr('个人赛 · ') + tr(g.options.competition.race.name)
       : m.day
-        ? '每日 · ' + m.name
+        ? tr('每日 · ') + m.name
         : number(index + 1) + '  ' + m.name,
   )
   const progress = boss
@@ -176,9 +178,9 @@ function hud() {
   val(
     $('distance'),
     boss
-      ? '喷水 ' + g.bossHits + '/3'
+      ? tr('喷水 ') + g.bossHits + '/3'
       : storm
-        ? '光珠 ' + g.sparks + '/3'
+        ? tr('光珠 ') + g.sparks + '/3'
         : Math.min(100, Math.floor(progress * 100)) + '%',
   )
   $('trail').style.width = Math.min(100, progress * 100) + '%'
@@ -188,13 +190,13 @@ function hud() {
     hint = m.adventure
       ? story
         ? touch()
-          ? '自动骑行 · 长按 ↑ 滑翔'
-          : '自动骑行 · 长按空格滑翔'
-        : '创作工坊 · 空中再按跳跃可翻转'
+          ? tr('自动骑行 · 长按 ↑ 滑翔')
+          : tr('自动骑行 · 长按空格滑翔')
+        : tr('创作工坊 · 空中再按跳跃可翻转')
       : index === 0 && !m.day
         ? touch()
-          ? '自动骑行 · 轻点 ↑ 跳跃，长按滑翔'
-          : '自动骑行 · 轻按空格跳跃，长按滑翔'
+          ? tr('自动骑行 · 轻点 ↑ 跳跃，长按滑翔')
+          : tr('自动骑行 · 轻按空格跳跃，长按滑翔')
         : m.sub
   if (g.ground && g.phase === 'ride') {
     const next = m.gaps.find(([l, r]) => l > g.x && l - g.x < g.v * 1.45 && r - l < 12)
@@ -202,14 +204,18 @@ function hud() {
       const [l, r] = next
       const now = l - g.x < g.v * 0.46
       if (index === 0 || r - l > 7.5)
-        warning = now ? '↑  现在起跳' : r - l > 7.5 ? '前方长桥缺口 · 长按滑翔' : '断桥在前方'
+        warning = now
+          ? tr('↑  现在起跳')
+          : r - l > 7.5
+            ? tr('前方长桥缺口 · 长按滑翔')
+            : tr('断桥在前方')
     }
     if (!m.adventure && !m.day && index === 0 && g.x > 28 && g.x < 38.7) {
       hint = ''
-      warning = g.x > 32.85 ? '↑  起跳拿海星' : '跟着小鱼起跳'
+      warning = g.x > 32.85 ? tr('↑  起跳拿海星') : tr('跟着小鱼起跳')
     }
     if (!m.adventure && !m.day && index === 0 && g.x > 99 && g.x < 111)
-      hint = touch() ? '闪电键冲刺 · 收集小鱼充能' : '按 Shift 冲刺 · 收集小鱼充能'
+      hint = touch() ? tr('闪电键冲刺 · 收集小鱼充能') : tr('按 Shift 冲刺 · 收集小鱼充能')
   }
   if (g.tipTime > 0) hint = g.tip
   if (m.adventure?.special) {
@@ -218,25 +224,25 @@ function hud() {
     const duo = kind === 'tandem'
     $('spray').hidden = !duo && kind !== 'whale'
     if (kind === 'whale') {
-      val($('cargo'), g.delivered ? '鲸歌信 · 已送达' : '鲸歌信 · 待投递')
+      val($('cargo'), g.delivered ? tr('鲸歌信 · 已送达') : tr('鲸歌信 · 待投递'))
       $('spray').firstElementChild.className = 'i-envelope-fill'
-      val($('spray').lastElementChild, (touch() ? '' : 'E · ') + '投信')
+      val($('spray').lastElementChild, (touch() ? '' : 'E · ') + tr('投信'))
       const ready = g.x >= boxAt - 23 && g.x <= boxAt - 1.3 && !g.letter
       $('spray').classList.toggle('empty', !ready)
-      if (ready) hint = touch() ? '现在点信封投递！' : '现在按 E 投递！'
-      if (g.x > 135 && g.x < 161) hint = '靠近鲸鱼时，准备投信'
+      if (ready) hint = touch() ? tr('现在点信封投递！') : tr('现在按 E 投递！')
+      if (g.x > 135 && g.x < 161) hint = tr('靠近鲸鱼时，准备投信')
       if (g.delivered) warning = ''
     }
-    if (kind === 'echo' && g.x > 30 && !g.switch) hint = '第一圈 · 骑过金色踏板'
+    if (kind === 'echo' && g.x > 30 && !g.switch) hint = tr('第一圈 · 骑过金色踏板')
     if (kind === 'bridge' && !g.gate) {
-      hint = '第二圈 · 等待下层的你开启吊桥'
+      hint = tr('第二圈 · 等待下层的你开启吊桥')
       warning = ''
     }
-    if (duo && g.time < 4) hint = '前座 A / D 控速 · 后座 ↑ 跳跃，E 喷水'
+    if (duo && g.time < 4) hint = tr('前座 A / D 控速 · 后座 ↑ 跳跃，E 喷水')
   }
   if (g.phase === 'fall') {
     warning = ''
-    hint = g.health ? '扑通！' : '落水了…'
+    hint = g.health ? tr('扑通！') : tr('落水了…')
   }
   if (g.phase === 'finish' || g.phase === 'win') {
     hint = ''
@@ -246,7 +252,7 @@ function hud() {
   for (const [name, txt] of [
     ['tip', hint],
     ['warning', warning],
-    ['toast', g.chain >= 6 && g.chainTime > 0.08 && !warning ? '连续收集  × ' + g.chain : ''],
+    ['toast', g.chain >= 6 && g.chainTime > 0.08 && !warning ? tr('连续收集  × ') + g.chain : ''],
   ]) {
     $(name).hidden = !txt
     val($(name), txt)
@@ -276,10 +282,10 @@ function screen(name) {
   $('pause').hidden = !g
   $('map').hidden = $('help').hidden = !!g
   $('utility').hidden = false
-  $('profile').hidden = name !== 'home'
+  $('profile').hidden = $('language').hidden = name !== 'home'
   if (name === 'home') {
     league.title()
-    $('post').lastElementChild.textContent = rank() ? '海岛邮路　' + progress() : '海岛邮路'
+    $('post').lastElementChild.textContent = rank() ? tr('海岛邮路　') + progress() : tr('海岛邮路')
   }
   if (g) hud()
   $('harbor').hidden = name !== 'explore'
@@ -297,7 +303,11 @@ function panel(name, title, tag, body, canClose = true) {
   $('modal').hidden = false
   $('card').innerHTML =
     (canClose
-      ? '<button class="round" data-a="close" aria-label="关闭">' + icon('x-lg') + '</button>'
+      ? '<button class="round" data-a="close" aria-label="' +
+        tr('关闭') +
+        '">' +
+        icon('x-lg') +
+        '</button>'
       : '') +
     '<div class="kicker">' +
     tag +
@@ -310,7 +320,10 @@ function panel(name, title, tag, body, canClose = true) {
     (['workEnd', 'letterEnd', 'result', 'taleEnd'].includes(name) ||
       (['cup', 'solo'].includes(name) && !canClose))
   )
-    $('card').insertAdjacentHTML('beforeend', command('film-result', '精彩回放', 'play-fill', 'replay8'))
+    $('card').insertAdjacentHTML(
+      'beforeend',
+      command('film-result', tr('精彩回放'), 'play-fill', 'replay8'),
+    )
   $('card').scrollTop = 0
   $('card').dataset.screen = name
   const focus =
@@ -330,9 +343,9 @@ function action(a, label, sign, primary = false) {
     '</button>'
   )
 }
-const back = () => action('home', '主菜单', 'house-fill')
-const restart = () => action('again', '重玩本关', 'arrow-repeat')
-const menu = () => action('map', '选关', 'map-fill')
+const back = () => action('home', tr('主菜单'), 'house-fill')
+const restart = () => action('again', tr('重玩本关'), 'arrow-repeat')
+const menu = () => action('map', tr('选关'), 'map-fill')
 function home(keepRoom = false) {
   party.reset()
   port.reset()
@@ -368,19 +381,21 @@ function goPause() {
       return
     }
     race.leaveUntil = performance.now() + 3200
-    alertText('比赛还在继续，再按一次退出比赛')
+    alertText(tr('比赛还在继续，再按一次退出比赛'))
     return
   }
   if (mode === 'game' && !['finish', 'win', 'lost'].includes(g.phase)) {
     panel(
       'pause',
-      '暂停骑行',
+      tr('暂停骑行'),
       number(g.map.index + 1) + ' / ' + g.map.en,
-      '<div class="sub">轻按跳跃，长按滑翔。收集小鱼为冲刺充能。</div>' +
-        action('resume', '继续骑行', 'play-fill', true) +
+      '<div class="sub">' +
+        tr('轻按跳跃，长按滑翔。收集小鱼为冲刺充能。') +
+        '</div>' +
+        action('resume', tr('继续骑行'), 'play-fill', true) +
         '<div class="select">' +
         restart() +
-        action('controls', '玩法', 'question-lg') +
+        action('controls', tr('玩法'), 'question-lg') +
         back() +
         '</div>',
     )
@@ -390,36 +405,39 @@ function controls() {
   const a = touch()
   panel(
     'help',
-    '怎么玩',
+    tr('怎么玩'),
     'HOW TO PLAY',
     '<div class="how">' +
       [
-        ['bicycle', a ? '自动骑行，按住左侧的 − 或 + 控速。' : '自动骑行，按住 ← 减速、→ 加速。'],
-        ['wind', a ? '点 ↑ 跳跃，长按展开翅膀滑翔。' : '轻按空格跳跃，长按展开翅膀滑翔。'],
+        [
+          'bicycle',
+          a ? tr('自动骑行，按住左侧的 − 或 + 控速。') : tr('自动骑行，按住 ← 减速、→ 加速。'),
+        ],
+        ['wind', a ? tr('点 ↑ 跳跃，长按展开翅膀滑翔。') : tr('轻按空格跳跃，长按展开翅膀滑翔。')],
         [
           'lightning-charge-fill',
           a
-            ? '收集小鱼充能。按闪电键冲刺，撞开挡路的螃蟹和水母。'
-            : '收集小鱼充能。按 Shift 冲刺，撞开挡路的螃蟹和水母。',
+            ? tr('收集小鱼充能。按闪电键冲刺，撞开挡路的螃蟹和水母。')
+            : tr('收集小鱼充能。按 Shift 冲刺，撞开挡路的螃蟹和水母。'),
         ],
         [
           'droplet-fill',
           a
-            ? '送信时拾取水滴，按水滴键喷水。空中再点一次 ↑ 可翻转。'
-            : '送信时拾取水滴，按 E 喷水。起跳后再按一次空格可翻转。',
+            ? tr('送信时拾取水滴，按水滴键喷水。空中再点一次 ↑ 可翻转。')
+            : tr('送信时拾取水滴，按 E 喷水。起跳后再按一次空格可翻转。'),
         ],
-        ['star-fill', '跟着鱼群穿过断桥和风柱。经典冒险中收集海星可以解锁新配色。'],
+        ['star-fill', tr('跟着鱼群穿过断桥和风柱。经典冒险中收集海星可以解锁新配色。')],
       ]
         .map(([k, text]) => '<span>' + icon(k) + text + '</span>')
         .join('') +
       '</div>' +
-      action(g ? 'resume' : 'post-map', g ? '继续骑行' : '海岛邮路', 'play-fill', true),
+      action(g ? 'resume' : 'post-map', g ? tr('继续骑行') : tr('海岛邮路'), 'play-fill', true),
   )
 }
 function mapMenu() {
   panel(
     'levels',
-    '航线图',
+    tr('航线图'),
     'ISLAND HOPPING',
     '<div class="itinerary">' +
       stages
@@ -441,9 +459,9 @@ function mapMenu() {
             s.name +
             '</strong><em>' +
             (locked
-              ? '通过上一关解锁'
+              ? tr('通过上一关解锁')
               : r
-                ? '最佳 ' + duration(r.time) + ' · ' + r.score + ' 分'
+                ? tr('最佳 ') + duration(r.time) + ' · ' + tr('{n} 分', { n: r.score })
                 : s.sub) +
             '</em></span><span class="rating">' +
             (locked ? icon('lock-fill') : rating(r?.stars || 0)) +
@@ -451,20 +469,24 @@ function mapMenu() {
           )
         })
         .join('') +
-      '</div><div class="sub">已收集 ' +
+      '</div><div class="sub">' +
+      tr('已收集 ') +
       sum() +
-      ' / 15 颗海星</div>',
+      tr(' / 15 颗海星') +
+      '</div>',
   )
 }
 function wardrobe() {
   const n = sum()
   panel(
     'colors',
-    '骑行配色',
+    tr('骑行配色'),
     'BIKE & SCARF',
-    '<p class="sub">已收集 ' +
+    '<p class="sub">' +
+      tr('已收集 ') +
       n +
-      ' / 15 颗海星</p><div class="colors">' +
+      tr(' / 15 颗海星') +
+      '</p><div class="colors">' +
       paints
         .map(([name, c, num], i) => {
           const on = data.paint === i,
@@ -482,26 +504,26 @@ function wardrobe() {
             icon(on ? 'check-lg' : locked ? 'lock-fill' : 'bicycle') +
             name +
             '<small>' +
-            (on ? '使用中' : locked ? num + ' 颗海星' : '已解锁') +
+            (on ? tr('使用中') : locked ? num + tr(' 颗海星') : tr('已解锁')) +
             '</small></button>'
           )
         })
         .join('') +
       '</div>' +
-      action('close', '完成', 'check-lg', true),
+      action('close', tr('完成'), 'check-lg', true),
   )
 }
 function storyMenu() {
   panel(
     'story',
-    '特别关卡',
+    tr('特别关卡'),
     'SPECIAL DELIVERY',
     buttons([
-      ['whale', '鲸背邮局', 'water', '骑到鲸背，按 E 投信'],
-      ['echo', '等我一下', 'clock-fill', '和上一圈的自己合作'],
-      ['tandem', '双人自行车', 'people-fill', '两人同屏送快递'],
-      ['relay', '候鸟接力', 'send-fill', '用链接把下一棒交给好友'],
-    ]) + note('特别关卡独立计分，送达后可获得贝壳。'),
+      ['whale', tr('鲸背邮局'), 'water', tr('骑到鲸背，按 E 投信')],
+      ['echo', tr('等我一下'), 'clock-fill', tr('和上一圈的自己合作')],
+      ['tandem', tr('双人自行车'), 'people-fill', tr('两人同屏送快递')],
+      ['relay', tr('候鸟接力'), 'send-fill', tr('用链接把下一棒交给好友')],
+    ]) + note(tr('特别关卡独立计分，送达后可获得贝壳。')),
   )
 }
 function taleStart(kind) {
@@ -513,14 +535,15 @@ function taleStart(kind) {
     '<div class="guide8">' +
       icon(kind === 'whale' ? 'water' : kind === 'echo' ? 'clock-fill' : 'people-fill') +
       {
-        whale: '跳过断桥，看见鲸背上的红色信箱时按 E 或点投信。搭乘水柱飞过海沟！',
-        echo: '第一圈骑过踏板，第二圈要让上一圈的自己先到，放下吊桥。记得在桥前减速。',
-        tandem:
+        whale: tr('跳过断桥，看见鲸背上的红色信箱时按 E 或点投信。搭乘水柱飞过海沟！'),
+        echo: tr('第一圈骑过踏板，第二圈要让上一圈的自己先到，放下吊桥。记得在桥前减速。'),
+        tandem: tr(
           '同一台设备，两人合作。前座用 A / D 控速、Shift 冲刺。后座按 ↑ 跳跃，长按滑翔，按 E 用水滴击退巨蟹。手机上各管一侧。',
+        ),
       }[kind] +
       '</div>' +
-      command('launch-' + kind, '出发', 'play-fill', 'cta') +
-      row(command('story', '返回关卡', 'arrow-left')),
+      command('launch-' + kind, tr('出发'), 'play-fill', 'cta') +
+      row(command('story', tr('返回关卡'), 'arrow-left')),
   )
 }
 function taleResult() {
@@ -529,10 +552,10 @@ function taleResult() {
   if (win && kind === 'echo')
     return panel(
       'taleEnd',
-      '第一圈完成！',
+      tr('第一圈完成！'),
       'TIME LOOP',
-      note('第二圈你将骑上吊桥。等高架上的你压下踏板，听到车铃就能通过。') +
-        command('nextLoop', '出发 · 第二圈', 'play-fill', 'cta') +
+      note(tr('第二圈你将骑上吊桥。等高架上的你压下踏板，听到车铃就能通过。')) +
+        command('nextLoop', tr('出发 · 第二圈'), 'play-fill', 'cta') +
         row(restart(), back()),
       false,
     )
@@ -542,11 +565,11 @@ function taleResult() {
   }
   const label = win
     ? kind === 'bridge'
-      ? '与自己并肩冲线！'
+      ? tr('与自己并肩冲线！')
       : kind === 'whale'
-        ? '鲸歌信已送达！'
-        : '双人快递送达！'
-    : '再试一次'
+        ? tr('鲸歌信已送达！')
+        : tr('双人快递送达！')
+    : tr('再试一次')
   panel(
     'taleEnd',
     label,
@@ -554,21 +577,21 @@ function taleResult() {
     '<div class="career"><strong>' +
       formatTime(g.ticks) +
       '</strong><span>' +
-      g.points +
-      ' 分</span><span>' +
-      (win ? '+6 贝壳' : '未送达') +
+      tr('{n} 分', { n: g.points }) +
+      '</span><span>' +
+      (win ? tr('+6 贝壳') : tr('未送达')) +
       '</span></div>' +
       note(
         win
-          ? '回到家园可以用贝壳建造新建筑。'
+          ? tr('回到家园可以用贝壳建造新建筑。')
           : kind === 'whale'
-            ? '看准提示，按 E 或点信封投递。'
+            ? tr('看准提示，按 E 或点信封投递。')
             : kind === 'bridge'
-              ? '桥前先减速，等昨天的自己按下踏板。'
-              : '跟着小鱼起跳，长按滑翔。',
+              ? tr('桥前先减速，等昨天的自己按下踏板。')
+              : tr('跟着小鱼起跳，长按滑翔。'),
       ) +
-      command('again', kind === 'bridge' ? '重跑第二圈' : '再来一次', 'arrow-repeat', 'cta') +
-      row(command('story', '特别关卡', 'stars'), back()),
+      command('again', kind === 'bridge' ? tr('重跑第二圈') : tr('再来一次'), 'arrow-repeat', 'cta') +
+      row(command('story', tr('特别关卡'), 'stars'), back()),
     false,
   )
 }
@@ -611,26 +634,31 @@ function result() {
     .join('、')
   const next =
     win && special
-      ? action('again', g.duel ? '再比一次' : '再跑一次', 'play-fill', true)
+      ? action('again', g.duel ? tr('再比一次') : tr('再跑一次'), 'play-fill', true)
       : win
         ? last
-          ? action('map', '查看航线', 'map-fill', true)
-          : action('next', '下一关', 'play-fill', true)
-        : action('retry', g.checkpoint && !g.duel ? '回到存档旗' : '再次出发', 'arrow-repeat', true)
+          ? action('map', tr('查看航线'), 'map-fill', true)
+          : action('next', tr('下一关'), 'play-fill', true)
+        : action(
+            'retry',
+            g.checkpoint && !g.duel ? tr('回到存档旗') : tr('再次出发'),
+            'arrow-repeat',
+            true,
+          )
   const diff = g.duel ? g.ticks - g.duel.run.frames : 0
   const title = !win
-    ? '再试一次'
+    ? tr('再试一次')
     : g.duel
       ? diff === 0
-        ? '同时抵达！'
+        ? tr('同时抵达！')
         : diff < 0
-          ? '超越对手！'
-          : '完成追逐！'
+          ? tr('超越对手！')
+          : tr('完成追逐！')
       : g.map.day
-        ? '今日挑战完成！'
+        ? tr('今日挑战完成！')
         : last && !special
-          ? '五岛冒险完成！'
-          : '成功抵达！'
+          ? tr('五岛冒险完成！')
+          : tr('成功抵达！')
   panel(
     'result',
     title,
@@ -638,32 +666,32 @@ function result() {
     '<div class="roundSummary"><div class="rating big">' +
       rating(g.starMask) +
       '</div><div class="stats">' +
-      ['得分', '小鱼', '用时']
+      [tr('得分'), tr('小鱼'), tr('用时')]
         .map((n, i) => '<span>' + n + '<b>' + [g.points, g.fish, formatTime(g.ticks)][i] + '</b></span>')
         .join('') +
       '</div>' +
       '<div class="sub">' +
       (win && g.duel
         ? diff === 0
-          ? '不分胜负'
-          : (diff < 0 ? '领先 ' : '落后 ') +
+          ? tr('不分胜负')
+          : (diff < 0 ? tr('领先 ') : tr('落后 ')) +
             g.duel.name +
             ' ' +
             (Math.abs(diff) / 120).toFixed(2) +
-            ' 秒'
+            tr(' 秒')
         : win && g.map.day
           ? g.personalBest
-            ? '本机最快！'
-            : '刷新纪录，挑战每日榜'
+            ? tr('本机最快！')
+            : tr('刷新纪录，挑战每日榜')
           : win
             ? newColor
-              ? '解锁新配色 · ' + newColor
+              ? tr('解锁新配色 · ') + newColor
               : special
-                ? '挑战本关最佳成绩，和其他骑手一较高下'
+                ? tr('挑战本关最佳成绩，和其他骑手一较高下')
                 : last
-                  ? '海风重归平静。你已集齐 ' + sum() + ' / 15 颗海星！'
-                  : '下一站 · ' + stages[s + 1].name
-            : '沿着鱼群起跳，长按滑翔跨过断桥。') +
+                  ? tr('海风重归平静。你已集齐 ') + sum() + tr(' / 15 颗海星！')
+                  : tr('下一站 · ') + stages[s + 1].name
+            : tr('沿着鱼群起跳，长按滑翔跨过断桥。')) +
       '</div>' +
       '</div><div class="roundActions">' +
       (win ? '<div id="postbox">' + league.postUI(g) + '</div>' : '') +
@@ -686,6 +714,7 @@ function onEvent(type, obj) {
   if (type === 'result' || type === 'loss') result()
 }
 function dismiss() {
+  if (mode === 'language') return fromPrefs ? opts.menu() : screen('home')
   if (mode === 'prefsConfirm') return opts.menu()
   if (mode === 'prefs') return more()
   if (mode === 'film') return films.stop()
@@ -724,25 +753,39 @@ function dismiss() {
 function more() {
   panel(
     'more',
-    '更多玩法',
-    'PICO　/　8.1',
+    tr('更多玩法'),
+    'PICO　/　8.2',
     buttons([
-      ['start', level() ? '继续冒险' : '经典冒险', 'play-fill', '五岛闯关'],
-      ['arena', '多人竞速', 'people-fill', '2 至 4 人联网'],
-      ['studio', '创作工坊', 'pencil-square', '编辑与分享赛道'],
-      ['daily', '每日挑战', 'sunset-fill', '每日同场竞速'],
-      ['wardrobe', '骑行配色', 'palette-fill', '车架与围巾'],
-      ['garage', '珊瑚车行', 'bicycle', '轮圈、尾迹和邮包'],
-      ['album', '博物馆', 'collection-fill', '藏品与成就'],
-      ['pets', '牧场', 'heart-fill', '选择伙伴'],
-      ['build', '我的家园', 'house-fill', '搭建与分享'],
-      ['map', '群岛地图', 'map-fill', '前往任意地点'],
-      ['reel', '放映室', 'play-fill', '回看与分享精彩片段'],
-      ['prefs', '骑行设置', 'gear-fill', '画质与进度备份'],
+      ['start', level() ? tr('继续冒险') : tr('经典冒险'), 'play-fill', tr('五岛闯关')],
+      ['arena', tr('多人竞速'), 'people-fill', tr('2 至 4 人联网')],
+      ['studio', tr('创作工坊'), 'pencil-square', tr('编辑与分享赛道')],
+      ['daily', tr('每日挑战'), 'sunset-fill', tr('每日同场竞速')],
+      ['wardrobe', tr('骑行配色'), 'palette-fill', tr('车架与围巾')],
+      ['garage', tr('珊瑚车行'), 'bicycle', tr('轮圈、尾迹和邮包')],
+      ['album', tr('博物馆'), 'collection-fill', tr('藏品与成就')],
+      ['pets', tr('牧场'), 'heart-fill', tr('选择伙伴')],
+      ['build', tr('我的家园'), 'house-fill', tr('搭建与分享')],
+      ['map', tr('群岛地图'), 'map-fill', tr('前往任意地点')],
+      ['reel', tr('放映室'), 'play-fill', tr('回看与分享精彩片段')],
+      ['prefs', tr('骑行设置'), 'gear-fill', tr('画质与进度备份')],
     ]),
   )
 }
+let fromPrefs = false
 function choose(a) {
+  if (a === 'language') {
+    fromPrefs = mode === 'prefs'
+    return languageMenu(panel)
+  }
+  if (a.startsWith('lang-')) {
+    $('notice').hidden = true
+    const saved = selectLocale(a.slice(5))
+    audioState()
+    screen('home')
+    if (fromPrefs) opts.menu()
+    if (!saved) alertText(tr('仅本次生效，请允许本地存储以记住语言。'))
+    return
+  }
   if (a === 'port-prefs') return opts.menu()
   if (a.startsWith('pref-')) return opts.choose(a.slice(5))
   if (a === 'port-reel') return films.open()
@@ -846,6 +889,7 @@ for (let [id, fn] of Object.entries({
   party: () => choose('party'),
   story: () => choose('story'),
   cup: () => choose('cup'),
+  language: () => choose('language'),
   map: mapMenu,
   help: controls,
   rank: () => league.leaderboard('global'),
@@ -910,6 +954,7 @@ function control(k, down) {
   } else key[k] = down
 }
 addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return
   if (mode === 'solo' && ['SELECT', 'INPUT'].includes(e.target.tagName) && e.code !== 'Tab') {
     if (e.code === 'Escape' && e.target.tagName === 'INPUT') solo.choose('back')
     return
@@ -919,7 +964,7 @@ addEventListener('keydown', (e) => {
       if (e.key === 'Enter') party.choose('join')
       return
     }
-    if (e.key === 'Enter' && !e.isComposing)
+    if (e.key === 'Enter')
       e.target.id === 'roomKey'
         ? arena.choose('join')
         : league.choose(e.target.id === 'nickname' ? 'save' : 'add')
@@ -1063,7 +1108,7 @@ let padState = [],
   padUsed = false
 addEventListener('gamepadconnected', () => {
   padUsed = true
-  alertText('已连接手柄')
+  alertText(tr('已连接手柄'))
 })
 function padInput() {
   if (!padUsed || !navigator.getGamepads) return
@@ -1179,5 +1224,10 @@ try {
 } catch (error) {
   console.error(error)
   $('loader').innerHTML =
-    icon('bicycle') + '<strong>场景启动失败</strong><p>请检查 WebGL 与硬件加速是否开启，再刷新页面。</p>'
+    icon('bicycle') +
+    '<strong>' +
+    tr('场景启动失败') +
+    '</strong><p>' +
+    tr('请检查 WebGL 与硬件加速是否开启，再刷新页面。') +
+    '</p>'
 }

@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import {
   poi,
   gems,
@@ -42,7 +43,7 @@ const controls = {
 }
 export const harbor = hydrate(read(islandKey, null))
 export function storeHarbor() {
-  if (!write(islandKey, harbor)) alertText('进度只在本次游玩中保留，请允许浏览器本地存储。')
+  if (!write(islandKey, harbor)) alertText(tr('进度只在本次游玩中保留，请允许浏览器本地存储。'))
 }
 export function reward(kind, n = 2) {
   harbor.shells += n
@@ -52,10 +53,10 @@ export function reward(kind, n = 2) {
 const stat = (s) =>
   '<div class="harStat"><b>' +
   icon('stars') +
-  s.shells +
-  ' 贝壳</b><span>' +
+  tr('{n} 贝壳', { n: s.shells }) +
+  '</b><span>' +
   icon('patch-check-fill') +
-  ' 藏品 ' +
+  tr(' 藏品 ') +
   countBits(s.collection) +
   ' / ' +
   gems.length +
@@ -123,9 +124,9 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       [54, 46],
       [64, 63],
       [36, 86],
-      [86, 65],
+      [85, 65],
       [37, 13],
-      [8, 61],
+      [13, 61],
       [52, 76],
     ]
     const labels = poi
@@ -148,8 +149,8 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       .join('')
     panel(
       'portMap',
-      '海风群岛',
-      'ISLANDS　/　' + countBits(s.seen) + ' 个足迹',
+      tr('海风群岛'),
+      'ISLANDS　/　' + countBits(s.seen) + tr(' 个足迹'),
       '<div class="seaMap"><em></em><em></em><em></em><div class="jetty"></div><div class="jetty north"></div>' +
         labels +
         '<i class="dot8" style="left:' +
@@ -157,16 +158,16 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
         '%;top:' +
         ((r.z + 93) / 140) * 100 +
         '%"></i></div>' +
-        note('点地标快速前往。沿木桥向东去鲸歌岛，向北去钟摆岛。') +
+        note(tr('点地标快速前往。沿木桥向东去鲸歌岛，向北去钟摆岛。')) +
         row(
-          btn('album', '收藏', 'collection-fill'),
-          btn('build', '家园', 'hammer'),
-          btn('pets', '伙伴', 'heart-fill'),
+          btn('album', tr('收藏'), 'collection-fill'),
+          btn('build', tr('家园'), 'hammer'),
+          btn('pets', tr('伙伴'), 'heart-fill'),
         ) +
         row(
-          btn('weather', '天气', 'sunset-fill'),
-          btn('ride', '继续骑行', 'bicycle', 'small accent'),
-          command('home', '主菜单', 'house-fill'),
+          btn('weather', tr('天气'), 'sunset-fill'),
+          btn('ride', tr('继续骑行'), 'bicycle', 'small accent'),
+          command('home', tr('主菜单'), 'house-fill'),
         ),
     )
   }
@@ -179,7 +180,7 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       .map((n, i) =>
         btn(
           'lot' + i,
-          '<b>' + (i + 1) + '</b>' + (buildings[n]?.[0] || '空地'),
+          '<b>' + (i + 1) + '</b>' + (buildings[n]?.[0] || tr('空地')),
           '',
           lot === i ? 'plot chosen' : 'plot',
         ),
@@ -187,33 +188,33 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       .join('')
     panel(
       'portBuild',
-      '贝壳小屋',
-      'MY ISLAND　/　' + s.shells + ' 贝壳',
+      tr('贝壳小屋'),
+      'MY ISLAND　/　' + tr('{n} 贝壳', { n: s.shells }),
       '<div class="plotGrid">' +
         slots +
         '</div>' +
         (move >= 0
-          ? note('点选另一块地，与 ' + (move + 1) + ' 号地交换位置。') +
-            btn('buildReset', '取消移动', 'x-lg')
+          ? note(tr('点选另一块地，与 ') + (move + 1) + tr(' 号地交换位置。')) +
+            btn('buildReset', tr('取消移动'), 'x-lg')
           : buttons(
               buildings.map(([label, cost, sign], i) => [
                 'make' + i,
                 label,
                 sign,
-                i === prev ? '已建成' : cost + ' 贝壳',
+                i === prev ? tr('已建成') : tr('{n} 贝壳', { n: cost }),
                 i === prev,
               ]),
               prev,
             ) +
-            note('先选地块再建造。换建或拆除时全额返还贝壳。') +
+            note(tr('先选地块再建造。换建或拆除时全额返还贝壳。')) +
             row(
-              btn('move', '移动', 'arrow-left-right', 'small', prev < 0),
-              btn('clear', '拆除', 'trash3-fill', 'small', prev < 0),
-              btn('undo', '撤销', 'arrow-counterclockwise', 'small', !s.buildHistory.length),
+              btn('move', tr('移动'), 'arrow-left-right', 'small', prev < 0),
+              btn('clear', tr('拆除'), 'trash3-fill', 'small', prev < 0),
+              btn('undo', tr('撤销'), 'arrow-counterclockwise', 'small', !s.buildHistory.length),
             )) +
         row(
-          btn('buildView', '回岛看看', 'house-fill', 'small accent'),
-          btn('share', '邀请参观', 'share-fill'),
+          btn('buildView', tr('回岛看看'), 'house-fill', 'small accent'),
+          btn('share', tr('邀请参观'), 'share-fill'),
         ),
     )
     map.draw(r, 0, null, true)
@@ -221,94 +222,89 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
   function pets() {
     panel(
       'portMenu',
-      '伙伴牧场',
-      'CREW　/　' + s.shells + ' 贝壳',
+      tr('伙伴牧场'),
+      'CREW　/　' + tr('{n} 贝壳', { n: s.shells }),
       buttons(
         petNames.map((t, i) => [
           'pet' + i,
           t,
           ['bicycle', 'snow2', 'water', 'bug-fill'][i],
-          i === s.pet ? '正在同行' : s.pets.includes(i) ? '可同行' : '领养 · 6 贝壳',
+          i === s.pet ? tr('正在同行') : s.pets.includes(i) ? tr('可同行') : tr('领养 · 6 贝壳'),
         ]),
         s.pet,
       ) +
-        note('伙伴会坐上自行车的后座。探索藏品或完成骑行，都能赚取贝壳。') +
-        row(btn('garage', '车行', 'bicycle'), btn('ride', '出发', 'play-fill', 'small accent')),
+        note(tr('伙伴会坐上自行车的后座。探索藏品或完成骑行，都能赚取贝壳。')) +
+        row(btn('garage', tr('车行'), 'bicycle'), btn('ride', tr('出发'), 'play-fill', 'small accent')),
     )
   }
   function album() {
     const list = gems.map(([title, x, z, idx, clue], i) => [
       'find' + i,
-      s.collection & (1 << i) ? title : '藏品 ' + String(i + 1).padStart(2, '0'),
+      s.collection & (1 << i) ? title : tr('藏品 ') + String(i + 1).padStart(2, '0'),
       s.collection & (1 << i) ? 'patch-check-fill' : 'compass-fill',
       clue,
     ])
     panel(
       'portAlbum',
-      '航海博物馆',
+      tr('航海博物馆'),
       'COLLECTION　/　' + countBits(s.collection) + ' · 12',
       stat(s) +
         '<div class="album8">' +
         buttons(list) +
         '</div>' +
-        note('点击藏品可导航。集齐 12 件获得金羽纪念帽与 10 贝壳。') +
+        note(tr('点击藏品可导航。集齐 12 件获得金羽纪念帽与 10 贝壳。')) +
         '<div class="badges8">' +
         [
-          ['海岛邮差', log.filter((a) => a?.delivered).length + ' / 6'],
-          ['鲸背邮局', s.missions.whale || 0],
-          ['时空接力', s.missions.echo || 0],
-          ['派对胜场', s.missions.party || 0],
-          ['港口快递', s.delivery],
-          ['城市邮戳', Object.keys(s.awards).filter((k) => k.startsWith('cup')).length],
+          [tr('海岛邮差'), log.filter((a) => a?.delivered).length + ' / 6'],
+          [tr('鲸背邮局'), s.missions.whale || 0],
+          [tr('时空接力'), s.missions.echo || 0],
+          [tr('派对胜场'), s.missions.party || 0],
+          [tr('港口快递'), s.delivery],
+          [tr('城市邮戳'), Object.keys(s.awards).filter((k) => k.startsWith('cup')).length],
         ]
           .map(([label, n]) => '<span>' + label + '<b>' + n + '</b></span>')
           .join('') +
         '</div>' +
-        row(btn('map', '地图', 'map-fill'), btn('ride', '继续骑行', 'bicycle', 'small accent')),
+        row(btn('map', tr('地图'), 'map-fill'), btn('ride', tr('继续骑行'), 'bicycle', 'small accent')),
     )
   }
   function garage() {
     const l = [
-      ['rim', '轮圈', 'bicycle', ['原装', '琥珀金', '薄荷蓝', '樱花粉']],
-      ['trail', '车尾光点', 'stars', ['关闭', '流金', '浪花', '花瓣']],
-      ['pack', '邮包', 'box-seam-fill', ['轻装', '经典', '海蓝', '柑橘']],
+      ['rim', tr('轮圈'), 'bicycle', [tr('原装'), tr('琥珀金'), tr('薄荷蓝'), tr('樱花粉')]],
+      ['trail', tr('车尾光点'), 'stars', [tr('关闭效果'), tr('流金'), tr('浪花'), tr('花瓣')]],
+      ['pack', tr('邮包'), 'box-seam-fill', [tr('轻装'), tr('经典'), tr('海蓝'), tr('柑橘')]],
     ]
     panel(
       'portMenu',
-      '珊瑚车行',
+      tr('珊瑚车行'),
       'BIKE SHOP',
       '<div class="shop8">' +
         l
           .map(([k, t, i, n]) =>
-            btn(
-              'gear' + k,
-              t + '<strong>' + n[s[k]] + '</strong>' + icon('arrow-repeat'),
-              i,
-              'shopRow',
-            ),
+            btn('gear' + k, t + '<strong>' + n[s[k]] + '</strong>' + icon('arrow-repeat'), i, 'shopRow'),
           )
           .join('') +
         '</div>' +
-        note('点选一行切换外观。尾迹和背包在自由骑行时展示，配色与轮圈也会带进冒险。') +
-        row(btn('pets', '伙伴', 'heart-fill'), btn('ride', '试骑', 'bicycle', 'small accent')),
+        note(tr('点选一行切换外观。尾迹和背包在自由骑行时展示，配色与轮圈也会带进冒险。')) +
+        row(btn('pets', tr('伙伴'), 'heart-fill'), btn('ride', tr('试骑'), 'bicycle', 'small accent')),
     )
   }
   function weather() {
     panel(
       'portMenu',
-      '风车气象站',
+      tr('风车气象站'),
       'FORECAST',
       buttons(
         seasons.map((v, i) => [
           'sky' + i,
           v,
           ['sunset-fill', 'sunset-fill', 'moon-stars-fill', 'droplet-fill', 'wind'][i],
-          ['碧海晴空', '金色海岸', '紫色夜空', '雨天刹车更慢', '向东顺风加速'][i],
+          [tr('碧海晴空'), tr('金色海岸'), tr('紫色夜空'), tr('雨天刹车更慢'), tr('向东顺风加速')][i],
         ]),
         s.weather,
       ) +
-        note('天气只影响自由骑行，比赛会使用统一条件。') +
-        btn('ride', '继续骑行', 'play-fill', 'cta'),
+        note(tr('天气只影响自由骑行，比赛会使用统一条件。')) +
+        btn('ride', tr('继续骑行'), 'play-fill', 'cta'),
     )
   }
   function stop() {
@@ -343,27 +339,27 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
     const i = waypoints[(s.delivery + 1) % waypoints.length]
     panel(
       'portMenu',
-      '港口特快',
+      tr('港口特快'),
       'HARBOR EXPRESS',
-      note('目的地 · ' + poi[i][0]) +
-        note('跟随方向标骑到目的地附近，送达后领取 4 枚贝壳。传送会取消配送。') +
-        btn('order' + i, '接单出发', 'envelope-fill', 'cta'),
+      note(tr('目的地 · ') + poi[i][0]) +
+        note(tr('跟随方向标骑到目的地附近，送达后领取 4 枚贝壳。传送会取消配送。')) +
+        btn('order' + i, tr('接单出发'), 'envelope-fill', 'cta'),
     )
   }
   function intro() {
     panel(
       'portMenu',
-      '欢迎回到海风群岛',
+      tr('欢迎回到海风群岛'),
       'FREE RIDE',
-      note('沿着金色小路收集发光的海星，攒贝壳建家园。遇到邮局和牧场，可以停车进去看看。') +
+      note(tr('沿着金色小路收集发光的海星，攒贝壳建家园。遇到邮局和牧场，可以停车进去看看。')) +
         '<div class="guide8">' +
         icon('compass-fill') +
         ' ' +
         (document.body.classList.contains('touch')
-          ? '用左侧方向键转向，右侧按钮前进、后退和跳跃。'
-          : 'W/S 前进与后退 · A/D 转向 · 空格跳跃 · Shift 冲刺 · E 互动') +
+          ? tr('用左侧方向键转向，右侧按钮前进、后退和跳跃。')
+          : tr('W/S 前进与后退 · A/D 转向 · 空格跳跃 · Shift 冲刺 · E 互动')) +
         '</div>' +
-        btn('welcome', '出发找宝藏', 'bicycle', 'cta'),
+        btn('welcome', tr('出发找宝藏'), 'bicycle', 'cta'),
     )
   }
   function choose(k) {
@@ -390,7 +386,7 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       return enter()
     }
     if (/^pet\d$/.test(k)) {
-      if (!adopt(s, +k.slice(3))) alertText('还缺贝壳，去找发光的海星吧。')
+      if (!adopt(s, +k.slice(3))) alertText(tr('还缺贝壳，去找发光的海星吧。'))
       storeHarbor()
       return pets()
     }
@@ -411,7 +407,7 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
     }
     if (k.startsWith('make') || k === 'clear') {
       if (!buildHouse(s, lot, k === 'clear' ? -1 : +k.slice(4)))
-        alertText('贝壳不足，试试收集海星或完成配送。')
+        alertText(tr('贝壳不足，试试收集海星或完成配送。'))
       else sound.play('star')
       storeHarbor()
       return build()
@@ -444,7 +440,7 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
         move = lot
         return build()
       case 'undo':
-        if (!undoHouse(s)) alertText('请先攒够撤销所需的贝壳。')
+        if (!undoHouse(s)) alertText(tr('请先攒够撤销所需的贝壳。'))
         storeHarbor()
         return build()
       case 'pets':
@@ -478,7 +474,7 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       for (let i = 0; i < gems.length; i++)
         if (Math.hypot(gems[i][1] - r.x, gems[i][2] - r.z) < 1.89 && findGem(s, i)) {
           sound.play('star')
-          alertText('发现 ' + gems[i][0] + ' · +3 贝壳')
+          alertText(tr('发现 ') + gems[i][0] + tr(' · +3 贝壳'))
           storeHarbor()
         }
       if (aim && Math.hypot(aim[1] - r.x, aim[2] - r.z) < (job ? 6.5 : 1.9)) {
@@ -486,7 +482,7 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
           s.delivery++
           reward('express', 4)
           sound.play('finish')
-          alertText('已送至' + aim[0] + ' · +4 贝壳')
+          alertText(tr('已送至') + aim[0] + tr(' · +4 贝壳'))
         }
         aim = null
         job = 0
@@ -499,16 +495,16 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       s.seen |= 1 << i
       storeHarbor()
     }
-    const label = visit ? '访客模式 · 只读' : d > 9 ? '海风群岛' : poi[i][0]
+    const label = visit ? tr('访客模式 · 只读') : d > 9 ? tr('海风群岛') : poi[i][0]
     $('where8').textContent = label
     $('cash8').textContent = visit
-      ? '好友的家园'
-      : s.shells + ' 贝壳　' + countBits(s.collection) + '/12'
+      ? tr('好友的家园')
+      : tr('{n} 贝壳', { n: s.shells }) + '　' + countBits(s.collection) + '/12'
     const next = aim || gems.find((o, j) => !(save.collection & (1 << j)))
     $('target8').hidden = !next || !!visit
     if (next && !visit) {
       const [, x, z] = next
-      $('goal8').textContent = next[0] + ' · ' + Math.ceil(Math.hypot(x - r.x, z - r.z)) + ' 米'
+      $('goal8').textContent = next[0] + ' · ' + Math.ceil(Math.hypot(x - r.x, z - r.z)) + tr(' 米')
       $('arrow8').style.transform = 'rotate(' + (r.h + r.orbit - Math.atan2(r.z - z, x - r.x)) + 'rad)'
     }
     $('interact8').hidden = nearestId < 0 || !!visit
@@ -549,7 +545,7 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       collection: 4095,
     })
     enter(1)
-    alertText('欢迎参观好友的家园，点房子图标返回主菜单。')
+    alertText(tr('欢迎参观好友的家园，点房子图标返回主菜单。'))
     return true
   }
   overlay.querySelectorAll('[data-port]').forEach(

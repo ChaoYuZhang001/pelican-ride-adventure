@@ -1,3 +1,4 @@
+import { tr, locale, localeNames } from './i18n.js'
 import { command, note, row, read, write } from './postoffice.js'
 import { harbor } from './port.js'
 import { alertText } from './menus.js'
@@ -16,21 +17,30 @@ export function settings({ panel, data, apply }) {
   function menu() {
     panel(
       'prefs',
-      '骑行设置',
-      'SETTINGS　/　8.1',
+      tr('骑行设置'),
+      'SETTINGS　/　8.2',
       '<div class="shop8">' +
+        command(
+          'language',
+          tr('语言') + '<strong lang="' + locale + '">' + localeNames[locale] + '</strong>',
+          'globe2',
+          'shopRow',
+        ) +
         [
-          ['quality', '画面质量', 'stars', ['自动', '节能', '高清'][prefs.quality]],
-          ['calm', '减少镜头晃动', 'bicycle', prefs.calm ? '开启' : '关闭'],
-          ['big', '放大触控键', 'controller', prefs.big ? '开启' : '关闭'],
+          ['quality', tr('画面质量'), 'stars', [tr('自动'), tr('节能'), tr('高清')][prefs.quality]],
+          ['calm', tr('减少镜头晃动'), 'bicycle', prefs.calm ? tr('开启') : tr('关闭效果')],
+          ['big', tr('放大触控键'), 'controller', prefs.big ? tr('开启') : tr('关闭效果')],
         ]
           .map(([k, t, i, l]) => btn(k, t + '<strong>' + l + '</strong>', i, 'shopRow'))
           .join('') +
         '</div>' +
-        note('标准手柄可用左摇杆移动，A 跳跃，B 冲刺，X 互动或喷水，开始键暂停。') +
-        row(btn('export', '导出进度', 'archive-fill'), btn('import', '导入进度', 'box-seam-fill')) +
-        note('保存闯关、邮路、三份赛道草稿和家园。联网身份与排行榜记录保留在原浏览器。') +
-        row(command('more', '更多玩法', 'arrow-left'), command('home', '主菜单', 'house-fill')) +
+        note(tr('标准手柄可用左摇杆移动，A 跳跃，B 冲刺，X 互动或喷水，开始键暂停。')) +
+        row(
+          btn('export', tr('导出进度'), 'archive-fill'),
+          btn('import', tr('导入进度'), 'box-seam-fill'),
+        ) +
+        note(tr('保存闯关、邮路、三份赛道草稿和家园。联网身份与排行榜记录保留在原浏览器。')) +
+        row(command('more', tr('更多玩法'), 'arrow-left'), command('home', tr('主菜单'), 'house-fill')) +
         '<input id="saveFile" type="file" accept=".json,application/json" hidden>',
     )
     document.getElementById('saveFile').onchange = async (e) => {
@@ -42,23 +52,22 @@ export function settings({ panel, data, apply }) {
         const [ride, mail, , s] = pending.items
         panel(
           'prefsConfirm',
-          '导入这份进度？',
+          tr('导入这份进度？'),
           'RESTORE',
           note(
-            '经典关卡 ' +
+            tr('经典关卡 ') +
               ride.records.filter(Boolean).length +
-              ' / 5　·　邮路 ' +
+              tr(' / 5　·　邮路 ') +
               mail.filter(Boolean).length +
               ' / 6　·　' +
-              s.shells +
-              ' 贝壳',
+              tr('{n} 贝壳', { n: s.shells }),
           ) +
-            note('将替换当前设备的本地进度并刷新。可以先下载现有进度。') +
-            row(btn('export', '先备份', 'archive-fill'), btn('back', '取消', 'x-lg')) +
-            btn('yes', '替换本机进度', 'check-lg', 'cta'),
+            note(tr('将替换当前设备的本地进度并刷新。可以先下载现有进度。')) +
+            row(btn('export', tr('先备份'), 'archive-fill'), btn('back', tr('取消'), 'x-lg')) +
+            btn('yes', tr('替换本机进度'), 'check-lg', 'cta'),
         )
       } catch {
-        alertText('无法读取，请选择由 8.x 导出的存档。')
+        alertText(tr('无法读取，请选择由 8.x 导出的存档。'))
       }
     }
   }
@@ -78,7 +87,7 @@ export function settings({ panel, data, apply }) {
         restore(localStorage, pending)
         location.reload()
       } catch {
-        alertText('保存失败，请先检查浏览器的本地存储空间。')
+        alertText(tr('保存失败，请先检查浏览器的本地存储空间。'))
       }
       return
     }

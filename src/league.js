@@ -1,3 +1,5 @@
+import { tr } from './i18n.js'
+import { nameOk } from './names.js'
 import { dayKey, stages, paints } from './course.js'
 import { record, valid, capture, trackInfo, normalTrack, dailyTrack, player, verify } from './replay.js'
 import { advance, createGame, newKeys } from './physics.js'
@@ -14,8 +16,7 @@ export const keyOf = (g) =>
       : normalTrack(g.map.index)
 const uid = /^[a-f0-9]{16}$/,
   token = /^[a-f0-9]{64}$/
-const nameOk = (n) => typeof n === 'string' && /^[a-zA-Z0-9_\u3400-\u9fff]{1,10}$/.test(n)
-export const safeName = (n) => (nameOk(n) ? n : '骑手')
+export const safeName = (n) => (nameOk(n) ? n : tr('骑手'))
 const byteHex = (b) => Array.from(b, (c) => c.toString(16).padStart(2, '0')).join('')
 const storage = 'pelican.league.v2'
 function load() {
@@ -33,7 +34,7 @@ function load() {
   return {
     token: byteHex(crypto.getRandomValues(new Uint8Array(32))),
     id: '',
-    name: '骑手' + String(Math.floor(Math.random() * 9000 + 1000)),
+    name: tr('骑手') + String(Math.floor(Math.random() * 9000 + 1000)),
     friends: [],
     best: {},
     auto: false,
@@ -98,29 +99,29 @@ export async function api(endpoint, payload, ms = 11000) {
 export function problem(e) {
   return (
     {
-      newweek: '新一周已开始，请返回赛事页面刷新。',
-      division: '请选择名录中的参赛城市。',
-      soloRoute: '本周赛道已更新，请回个人赛重新出发。',
-      soloLock: '本赛季已锁定其他城市，请回个人赛刷新。',
-      cityLock: '本赛季已经选好城市，请切回原来的城市。',
-      reserve: '周末只能由入选骑手更新本棒。',
-      batonGone: '接力已结束或链接已失效。',
-      already: '每位好友只能参加一棒。',
-      occupied: '这棒已由其他好友接走，请刷新接力进度。',
-      removed: '作品已撤下或链接已失效。',
-      capacity: '最多公开 12 件作品。请先在我的作品里撤下一件。',
-      route: '赛道信息不完整，请先检查赛段。',
-      absent: '找不到这个成绩，骑手可能已撤下记录。',
-      slow_down: '请求太频繁，请稍后再试。',
-      mismatch: '回放未通过校验，请刷新页面后重新挑战。',
-      rollover: '今日赛道已更新，请进入新的每日挑战。',
-      inputs: '回放不完整，请从起点重新挑战。',
-      profile: '昵称限 1 至 10 个汉字、字母、数字或下划线。',
-      guest: '浏览器无法保存身份。请允许本地存储后再参加排名。',
-      full: '好友已满，先移除一位再试。',
-      self: '这是你自己的骑手码。',
-      id: '请输入 16 位骑手码或好友的挑战链接。',
-    }[e.message] || '暂时连不上服务器，可先在本机游玩。'
+      newweek: tr('新一周已开始，请返回赛事页面刷新。'),
+      division: tr('请选择名录中的参赛城市。'),
+      soloRoute: tr('本周赛道已更新，请回个人赛重新出发。'),
+      soloLock: tr('本赛季已锁定其他城市，请回个人赛刷新。'),
+      cityLock: tr('本赛季已经选好城市，请切回原来的城市。'),
+      reserve: tr('周末只能由入选骑手更新本棒。'),
+      batonGone: tr('接力已结束或链接已失效。'),
+      already: tr('每位好友只能参加一棒。'),
+      occupied: tr('这棒已由其他好友接走，请刷新接力进度。'),
+      removed: tr('作品已撤下或链接已失效。'),
+      capacity: tr('最多公开 12 件作品。请先在我的作品里撤下一件。'),
+      route: tr('赛道信息不完整，请先检查赛段。'),
+      absent: tr('找不到这个成绩，骑手可能已撤下记录。'),
+      slow_down: tr('请求太频繁，请稍后再试。'),
+      mismatch: tr('回放未通过校验，请刷新页面后重新挑战。'),
+      rollover: tr('今日赛道已更新，请进入新的每日挑战。'),
+      inputs: tr('回放不完整，请从起点重新挑战。'),
+      profile: tr('昵称限 1 至 10 个汉字、假名、韩文、英文字母、数字或下划线。'),
+      guest: tr('浏览器无法保存身份。请允许本地存储后再参加排名。'),
+      full: tr('好友已满，先移除一位再试。'),
+      self: tr('这是你自己的骑手码。'),
+      id: tr('请输入 16 位骑手码或好友的挑战链接。'),
+    }[e.message] || tr('暂时连不上服务器，可先在本机游玩。')
   )
 }
 export async function board(tab, track) {
@@ -183,8 +184,8 @@ export function link(id, track, board) {
 }
 export function label(track) {
   const { index, day, adventure } = trackInfo(track)
-  if (adventure) return '创作赛道'
-  return day ? '每日挑战 · ' + stages[index].name : stages[index].name
+  if (adventure) return tr('创作赛道')
+  return day ? tr('每日挑战 · ') + stages[index].name : stages[index].name
 }
 export function keep(g, r) {
   if (!valid(r) || g.unranked) return false
@@ -241,5 +242,5 @@ export function guide(track) {
     record(r, k)
     advance(g, k)
   }
-  return { name: '皮可领骑', run: r, track, board: 'fast' }
+  return { name: tr('皮可领骑'), run: r, track, board: 'fast' }
 }

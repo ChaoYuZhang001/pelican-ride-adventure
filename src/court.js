@@ -1,13 +1,14 @@
+import { tr, localized } from './i18n.js'
 // Shared 60 Hz simulation. A missing controller is replaced by a local bot.
-export const partyNames = ['金鱼争夺战', '海滩足球', '守护灯塔']
-export const partyRules = [
-  '抢到小鱼得 1 分，金鱼得 3 分。按住技能冲刺，碰到对手可以把它撞开。',
-  '红队攻右门，蓝队攻左门。靠近球时按技能向对方球门射门，没球时可冲刺。',
-  '四人合力挡住巨蟹！靠近后按住技能自动喷水。红圈亮起时迅速离开，避免被击晕。',
-]
-export const skillNames = ['冲刺', '射门', '喷水']
+export const partyNames = localized(() => [tr('金鱼争夺战'), tr('海滩足球'), tr('守护灯塔')])
+export const partyRules = localized(() => [
+  tr('抢到小鱼得 1 分，金鱼得 3 分。按住技能冲刺，碰到对手可以把它撞开。'),
+  tr('红队攻右门，蓝队攻左门。靠近球时按技能向对方球门射门，没球时可冲刺。'),
+  tr('四人合力挡住巨蟹！靠近后按住技能自动喷水。红圈亮起时迅速离开，避免被击晕。'),
+])
+export const skillNames = localized(() => [tr('冲刺'), tr('射门'), tr('喷水')])
 export const colors = [0xe94031, 0x1673ed, 0xff9b05, 0x7536cf]
-export const botNames = ['泡芙', '小北', '珊瑚', '咸鱼']
+export const botNames = localized(() => [tr('泡芙'), tr('小北'), tr('珊瑚'), tr('咸鱼')])
 const limit = (a, b) => Math.max(-b, Math.min(b, a))
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const riderRadius = 1.39
