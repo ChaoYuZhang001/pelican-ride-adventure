@@ -2,9 +2,16 @@ import { dayKey, stages, paints } from './course.js'
 import { record, valid, capture, trackInfo, normalTrack, dailyTrack, player, verify } from './replay.js'
 import { advance, createGame, newKeys } from './physics.js'
 
-const root = 'https://pelican-ride-league.zhangchaoyu123456.workers.dev/v2'
+export const root = 'https://pelican-ride-league.zhangchaoyu123456.workers.dev/v2'
 export const homeUrl = 'https://chaoyuzhang001.github.io/pelican-ride-adventure/'
-export const keyOf = (g) => (g.map.day ? dailyTrack(g.map.day) : normalTrack(g.map.index))
+export const keyOf = (g) =>
+  g.map.adventure
+    ? g.map.adventure.author
+      ? 'studio-' + g.map.adventure.code
+      : 'dispatch'
+    : g.map.day
+      ? dailyTrack(g.map.day)
+      : normalTrack(g.map.index)
 const uid = /^[a-f0-9]{16}$/,
   token = /^[a-f0-9]{64}$/
 const nameOk = (n) => typeof n === 'string' && /^[a-zA-Z0-9_\u3400-\u9fff]{1,10}$/.test(n)
@@ -91,6 +98,9 @@ export async function api(endpoint, payload, ms = 11000) {
 export function problem(e) {
   return (
     {
+      removed: '作品已撤下或链接已失效。',
+      capacity: '最多公开 12 件作品。请先在我的作品里撤下一件。',
+      route: '赛道信息不完整，请先检查赛段。',
       absent: '找不到这个成绩，骑手可能已撤下记录。',
       slow_down: '请求太频繁，请稍后再试。',
       mismatch: '回放未通过校验，请刷新页面后重新挑战。',
@@ -101,7 +111,7 @@ export function problem(e) {
       full: '好友已满，先移除一位再试。',
       self: '这是你自己的骑手码。',
       id: '请输入 16 位骑手码或好友的挑战链接。',
-    }[e.message] || '排行榜暂时连不上。可继续本机游玩，稍后再试。'
+    }[e.message] || '暂时连不上服务器，可先在本机游玩。'
   )
 }
 export async function board(tab, track) {
@@ -136,7 +146,7 @@ export function parseInvite(input) {
     return {
       id,
       board: ['fast', 'full', 'score', 'daily'].includes(board) ? board : 'fast',
-      track: trackInfo(track) ? track : null,
+      track: trackInfo(track) && !track.startsWith('studio-') ? track : null,
     }
   } catch {
     return null
@@ -163,7 +173,8 @@ export function link(id, track, board) {
   return homeUrl + '#' + new URLSearchParams(track ? { race: id, track, board } : { friend: id })
 }
 export function label(track) {
-  const { index, day } = trackInfo(track)
+  const { index, day, adventure } = trackInfo(track)
+  if (adventure) return '创作赛道'
   return day ? '每日挑战 · ' + stages[index].name : stages[index].name
 }
 export function keep(g, r) {

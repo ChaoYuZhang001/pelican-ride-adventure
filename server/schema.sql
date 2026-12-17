@@ -27,3 +27,23 @@ CREATE TABLE IF NOT EXISTS totals (
   tracks INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS career ON totals(score DESC,rider);
+
+CREATE TABLE IF NOT EXISTS courses(
+ id TEXT PRIMARY KEY,
+ creator TEXT NOT NULL REFERENCES riders(id) ON DELETE CASCADE,
+ code TEXT NOT NULL,
+ tag INTEGER NOT NULL,
+ ticks INTEGER NOT NULL,
+ trace TEXT NOT NULL,
+ updated INTEGER NOT NULL,
+ UNIQUE(creator,code)
+);
+CREATE INDEX IF NOT EXISTS courses_new ON courses(updated DESC);
+CREATE TABLE IF NOT EXISTS laps(
+ course TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+ rider TEXT NOT NULL REFERENCES riders(id) ON DELETE CASCADE,
+ ticks INTEGER NOT NULL,
+ trace TEXT NOT NULL,
+ PRIMARY KEY(course,rider)
+);
+CREATE INDEX IF NOT EXISTS laps_fast ON laps(course,ticks);

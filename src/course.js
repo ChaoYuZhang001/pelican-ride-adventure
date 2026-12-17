@@ -1,3 +1,4 @@
+import { scenery, themeColor } from './voyage.js'
 // All lengths are expressed in wheel-scale world units. A lane has a continuous
 // elevation profile, cut into platforms only where an authored gap occurs.
 export const stages = [
@@ -133,23 +134,34 @@ export function daily(day) {
   ]
   return { index, route }
 }
-export function course(index, day = '') {
+export function course(index, day = '', adventure = null) {
   if (day) index = daily(day).index
-  const def = day
+  if (adventure) index = adventure.theme
+  const def = adventure
       ? {
-          ...stages[index],
-          route: daily(day).route,
-          sub: '每日挑战 · 同一条赛道，比拼收集和速度',
-          speed: 9.15,
+          name: scenery[index],
+          en: adventure.author ? 'STUDIO' : 'PICO POST',
+          sub: adventure.goal || '跟着鱼群起跳，长按滑翔',
+          speed: adventure.author ? 9.15 : 8.65 + index * 0.21,
+          color: themeColor[index],
+          route: adventure.route,
         }
-      : stages[index],
+      : day
+        ? {
+            ...stages[index],
+            route: daily(day).route,
+            sub: '每日挑战 · 同一条赛道，比拼收集和速度',
+            speed: 9.15,
+          }
+        : stages[index],
     items = [],
     gaps = [],
     hills = [],
     segments = []
   let length = 0,
     stars = 0,
-    storm = 0
+    storm = 0,
+    battle = 0
   const buckets = new Map()
   const add = (kind, x, h = 0, data = {}) => {
     const o = { kind, x, h, id: items.length, ...data }
@@ -197,6 +209,39 @@ export function course(index, day = '') {
         trail(x + 6, 7, 2.65)
         hill(x, 28, 0.95)
         length += 25
+        break
+      case 'fountain':
+        trail(x + 3, 4)
+        add('water', x + 14, 2.1)
+        add('crab', x + 24)
+        arc(x + 24, 10, 3.21)
+        length += 33
+        break
+      case 'roof':
+        hill(x, 27, 3.65)
+        trail(x + 3, 10, 2.14)
+        add('pad', x + 20)
+        if (!adventure.author) add('water', x + 10, 1.85)
+        length += 30
+        break
+      case 'surf':
+        hill(x, 13, 1.41)
+        hill(x + 13, 14, 1.52)
+        trail(x + 2, 11, 2.21)
+        if (!adventure.author) add('water', x + 19, 2.12)
+        length += 29
+        break
+      case 'bounce':
+        add('spring', x + 9)
+        for (let i = 0; i < 6; i++) add('fish', x + 9 + i * 1.84, 2.47 + 4.5 * Math.sin(i * 0.31))
+        if (star) add('star', x + 19, 7.62, { bit: 1 << stars++ })
+        else add('fish', x + 19, 7.62)
+        trail(x + 28, 2)
+        length += 34
+        break
+      case 'battle':
+        battle = x
+        length += 119
         break
       case 'bank':
         hill(x, 30, 2.15)
@@ -275,6 +320,11 @@ export function course(index, day = '') {
         break
     }
   }
+  if (adventure && !adventure.author) {
+    const star = items.find((o) => o.kind === 'star' && o.bit === 2)
+    if (star) add('stamp', star.x + 2.18, Math.max(3.8, star.h - 0.57))
+    add('parcel', 3, 1.84)
+  }
   const height = (x) => {
     for (const [start, width, h] of hills)
       if (x > start && x < start + width) return h * Math.sin(((x - start) * Math.PI) / width) ** 2
@@ -284,6 +334,14 @@ export function course(index, day = '') {
   // The storm can last longer than the route. New bands keep arriving until
   // the player has recovered three sparks. Never strand a missed objective.
   function wave(n) {
+    if (battle) {
+      const x = battle + 34 * n
+      add('water', x + 6, 1.76, { wave: n })
+      add(n % 2 ? 'jelly' : 'crab', x + 22, n % 2 ? 1.9 : 0, { wave: n })
+      if (n % 2 === 1) add('heart', x + 29, 1.8, { wave: n })
+      trailBattle(x, n)
+      return
+    }
     let x = storm + 38 * n
     add(n % 2 ? 'jelly' : 'crab', x + 20, n % 2 ? 1.72 : 0, { wave: n })
     add('spark', x + 20, 5.13, { wave: n })
@@ -291,8 +349,14 @@ export function course(index, day = '') {
       add('fish', x + 20 + i * 2.08, 1.64 + 3.42 * (1 - (i / 3) ** 2), { wave: n })
     if (n % 3 === 2) add('heart', x + 30, 2.1, { wave: n })
   }
+  function trailBattle(x, n) {
+    for (let i = 0; i < 5; i++)
+      add('fish', x + 13 + i * 2.23, 1.89 + 1.49 * Math.sin(i * 0.66), { wave: n })
+  }
   return {
     ...def,
+    adventure,
+    battle,
     day,
     index,
     length,

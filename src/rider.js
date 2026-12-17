@@ -406,7 +406,9 @@ export function rider(parent) {
       -0.359 + j * 0.081
   const billTop = mat(0xffb52e, 0.4),
     pouch = mat(0xff8125, 0.54)
-  skin(face, pouch, [
+  const throat = group(head, 0.295, -0.13, 0),
+    lower = group(throat, -0.295, 0.13, 0)
+  skin(lower, pouch, [
     [0.202, -0.192, 0, 0, 0],
     [0.362, -0.321, 0, 0.228, 0.344],
     [0.541, -0.419, 0, 0.298, 0.393],
@@ -417,7 +419,7 @@ export function rider(parent) {
     [1.875, -0.36, 0, 0.009, 0.032],
     [1.891, -0.363, 0, 0, 0],
   ])
-  skin(face, 0x983e20, [
+  skin(lower, 0x983e20, [
     [0.271, -0.111, 0, 0, 0],
     [0.4, -0.123, 0, 0.039, 0.373],
     [0.625, -0.176, 0, 0.048, 0.406],
@@ -449,7 +451,7 @@ export function rider(parent) {
     ball(face, 0xb25c21, 0.796, -0.038, 0.388 * s, 0.061, 0.022, 0.012).rotation.z = -0.193
   }
   // sailor cap with rolled band and brass badge
-  const cap = group(face, -0.113, 0.449, 0)
+  const cap = group(head, -0.113, 0.449, 0)
   cap.rotation.z = 0.148
   cap.rotation.y = -0.26
   rod(cap, navy, [0, -0.045, 0], [0, 0.102, 0], 0.398, 0.422, 64)
@@ -473,6 +475,36 @@ export function rider(parent) {
     0.009,
   )
   bake(face, true)
+  bake(lower, true)
+  bake(cap, true)
+  const plume = group(cap, -0.24, 0.289, 0.217)
+  for (let j = 0; j < 3; j++)
+    ball(plume, gold, -0.071 * j, 0.111 * j, 0, 0.238, 0.089, 0.066).rotation.z = -0.23 - j * 0.2
+  const bag = group(torso, -0.966, 2.781, 0)
+  box(bag, 0x844233, 0, 0, 0, 0.47, 0.796, 1.12, 0.114)
+  box(bag, 0xd78a37, -0.172, 0.128, 0, 0.245, 0.52, 1.16, 0.073)
+  for (const s of sides) {
+    box(bag, 0xffc455, -0.08, -0.016, 0.556 * s, 0.39, 0.698, 0.083, 0.04)
+    box(bag, cream, -0.063, 0.082, 0.614 * s, 0.279, 0.187, 0.041, 0.012)
+    box(bag, 0xbb591d, -0.063, 0.089, 0.642 * s, 0.087, 0.091, 0.021).rotation.z = 0.785
+  }
+  bake(bag, true)
+  bag.rotation.z = 0.34
+  const badge = group(cap)
+  for (let j = 0; j < 3; j++) pebble(badge, gold, -0.037 + j * 0.084, 0.112, 0.41, 0.037)
+  function express(g) {
+    const load = g?.cargo || 0,
+      mouth = g?.jet > 0 ? 0.18 : Math.sin(Math.PI * Math.min(1, (g?.gulp || 0) / 0.243)) * 0.128
+    throat.rotation.z = -mouth
+    throat.scale.set(1, 1 + load * 0.055 + (g?.water || 0) * 0.038 + mouth * 0.26, 1 + load * 0.047)
+    throat.rotation.z += load * 0.008
+    cap.rotation.z = 0.148 + 0.024 * Math.sin((g?.time || 0) * 6.4) + (g?.phase === 'fall' ? 0.24 : 0)
+    cap.position.y = 0.449 + (g?.phase === 'fall' ? 0.15 : 0)
+    bag.visible = !!load
+    plume.visible = !!g?.options?.goldHat
+    badge.visible = !!g?.options?.logRank && g.options.logRank >= 3
+  }
+  express(null)
   // 距离 d 控制轮子滚动，传动比 G 决定曲柄转速。两个踏板相差半圈。
   function update(t, d, spread = 0, lean = 0) {
     let a = d / (G * R) + 0.12
@@ -566,5 +598,5 @@ export function rider(parent) {
       a.needsUpdate = true
     })
   }
-  return { rig, update, setColor }
+  return { rig, update, setColor, express }
 }

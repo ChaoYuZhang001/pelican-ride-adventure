@@ -59,6 +59,7 @@ const palettes = [
   ['#c4fbe8', '#55b6d6', '#153895', '#209c86', '#147b87', 0xbde8db, 0xc9ffdc, 0x488373],
   ['#b1e0fc', '#354891', '#131757', '#68b9da', '#344f94', 0xabc0eb, 0xdce6ff, 0x6375b4],
   ['#ca83ba', '#363581', '#130d42', '#514592', '#171f62', 0x8160a4, 0xf0b2e4, 0x675498],
+  ['#fff1d3', '#47cdeb', '#164ca9', '#caf1ff', '#7dcee9', 0xd7f9ff, 0xffffed, 0x80c5da],
 ]
 export function backdrop(scene, idx, menu = false) {
   const env = group(scene),
@@ -66,7 +67,7 @@ export function backdrop(scene, idx, menu = false) {
     birds = []
   randomSeed(idx * 4931 + 768)
   const colors = palettes[idx],
-    night = idx >= 3
+    night = idx === 3 || idx === 4
   scene.parent.fog = new T.FogExp2(
     colors[5],
     menu ? 0.0083 : idx === 2 ? 0.0175 : night ? 0.0094 : 0.012,
@@ -377,7 +378,46 @@ gl_FragColor=vec4(c,1.);}`,
     }
     rod(p, 0x7e4357, [x, y + h * 1.58, z], [x, y + h * 1.58 + 1.8, z], 0.21, 0.025)
   }
-  if (idx > 0) {
+  if (idx === 5) {
+    for (let i = 0; i < 9; i++) {
+      const p = group(env, 0, rand(-4, 6), rand(-46, -23))
+      const h = rand(3.9, 8)
+      rod(p, 0x9297b1, [0, -h * 0.91, 0], [0, -0.28, 0], 0.58, h * 0.89, 9)
+      pebble(p, 0x77d9b9, 0, -0.23, 0, h, 0.98, h * 0.69)
+      for (let j = 0; j < 8; j++) {
+        let angle = j * 2.43
+        pebble(
+          p,
+          cloudMat,
+          Math.sin(angle) * h * 0.87,
+          -1.2,
+          Math.cos(angle) * h * 0.46,
+          2.42,
+          1.22,
+          1.36,
+        )
+      }
+      for (let j = -1; j <= 1; j++) {
+        const x = j * 2.3,
+          t = rand(2.7, 4.1)
+        rod(p, 0xfffacd, [x, 0.42, 0], [x, t, 0], 1.04, 0.95, 12)
+        rod(p, i % 2 ? 0x17abb5 : 0xf39f38, [x, t, 0], [x, t + 2.08, 0], 1.31, 0.04, 12)
+        pebble(p, 0xffcd65, x, t + 2.08, 0, 0.202)
+        box(p, 0x08778b, x, t - 0.79, 0.95, 0.413, 0.82, 0.072, 0.056)
+      }
+      for (let s of sides) tree(p, s * h * 0.69, 0.49, 1.08, 3.64)
+      bake(p, false, false)
+      rolling(p, (i - 4) * 21, 189, 0.46)
+    }
+    for (let j = 0; j < 8; j++) {
+      const cloud = group(env, 0, -1.67, rand(-20, -5))
+      for (let z = 0; z < 6; z++)
+        pebble(cloud, cloudMat, z * 1.91, rand(-1.4, 0.49), 0, 3.06, rand(1.3, 2), 2.94)
+      bake(cloud, false, false)
+      rolling(cloud, j * 12, 96, 0.79)
+    }
+  }
+  if (idx > 0 && idx < 5) {
     for (let i = 0; i < 10; i++) {
       let p = group(env, 0, -2.85, rand(-38, -26))
       if (idx === 4) {
@@ -456,7 +496,7 @@ gl_FragColor=vec4(c,1.);}`,
     }
   let drift
   if (idx > 0) {
-    let color = [0, 0xffc0d6, 0xffec5b, 0xf8ffff, 0x85ffff][idx]
+    let color = [0, 0xffc0d6, 0xffec5b, 0xf8ffff, 0x85ffff, 0xffec88][idx]
     drift = new T.InstancedMesh(low, new T.MeshBasicMaterial({ color }), idx === 3 ? 130 : 52)
     env.add(drift)
     drift.frustumCulled = false

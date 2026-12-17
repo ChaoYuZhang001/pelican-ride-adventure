@@ -82,7 +82,8 @@ export function makeView() {
   scene.add(sun, sun.target, rim, hemi)
   const bird = rider(scene)
   let ghost
-  function createGhost() {
+  const peloton = []
+  function createGhost(team = -1) {
     const echo = rider(scene)
     const palette = new Map()
     echo.rig.traverse((o) => {
@@ -91,10 +92,14 @@ export function makeView() {
       if (!palette.has(key)) {
         let m = key.clone()
         m.transparent = true
-        m.opacity = 0.53
+        m.opacity = team < 0 ? 0.53 : 0.79
         m.depthWrite = false
-        if (m.emissive) m.emissive.setHex(0x187abb)
-        if (m.color) m.color.lerp(new T.Color(0x52faff), 0.47)
+        if (m.emissive) m.emissive.setHex(team < 0 ? 0x187abb : 0x182f31)
+        if (m.color)
+          m.color.lerp(
+            new T.Color(team < 0 ? 0x52faff : [0x71fdde, 0xffba31, 0xc4a0fa][team]),
+            team < 0 ? 0.47 : 0.45,
+          )
         m.side = T.FrontSide
         palette.set(key, m)
       }
@@ -137,6 +142,7 @@ export function makeView() {
     menuX = 0,
     last = 0,
     energy = 0,
+    baseFog = 0,
     quality = 1
   function size() {
     cam.aspect = innerWidth / innerHeight
@@ -171,15 +177,19 @@ export function makeView() {
     current = g
     if (g?.duel && !ghost) ghost = createGhost()
     if (ghost) ghost.rig.visible = false
+    for (const rider of peloton) rider.rig.visible = false
+    if (g?.options.online)
+      while (peloton.length < g.options.online.peers.length) peloton.push(createGhost(peloton.length))
     world = group(scene)
     let map = g ? g.map : course(0)
     land = backdrop(world, map.index, home)
+    baseFog = scene.fog.density
     terrain = buildTrack(world, map, home)
     props = home ? null : actors(world, map)
-    sun.color.setHex([0xfff0df, 0xffe5da, 0xe4fff5, 0xebeaff, 0xffd9df][map.index])
+    sun.color.setHex([0xfff0df, 0xffe5da, 0xe4fff5, 0xebeaff, 0xffd9df, 0xfff0d5][map.index])
     sun.intensity = map.index >= 3 ? 1.55 : 2.11
     hemi.color.setHex(map.index >= 3 ? 0xc0d5ff : 0xe0f4ff)
-    rim.color.setHex([0xfff9ed, 0xffd9cf, 0xf5ffb1, 0xd9f8ff, 0xd399ff][map.index])
+    rim.color.setHex([0xfff9ed, 0xffd9cf, 0xf5ffb1, 0xd9f8ff, 0xd399ff, 0xffe59c][map.index])
     fx.clear()
     shake = zoom = last = energy = 0
     if (home) menuT = menuX = 0
@@ -205,8 +215,12 @@ export function makeView() {
     const speed = home ? 0 : (g.v - g.map.speed) / 6
     const lift = home ? 0 : Math.max(0, y - g.map.height(g.x))
     bird.update(t, home ? d : g.roll, home ? 0 : g.fly, speed)
-    rig.position.y = y
-    rig.rotation.z = home ? 0 : g.angle
+    bird.express(g)
+    const turn = g?.twirl > 0 ? 1 - g.twirl / 0.52 : 0
+    const flip = turn * turn * (3 - 2 * turn) * TAU
+    rig.position.y = y + 2.1 * (1 - cos(flip))
+    rig.position.x = -2.1 * sin(flip)
+    rig.rotation.z = home ? 0 : g.angle - flip
     rig.scale.y = home ? 1 : 1 - 0.045 * sin((g.squash / 0.156) * PI)
     rig.visible = !g || g.shield <= 0 || sin(t * 29) > 0.0
     for (let o of contacts) {
@@ -252,6 +266,8 @@ export function makeView() {
     const reach = r * cos(elevation)
     cam.position.set(targetX + reach * sin(az), targetY + r * sin(elevation), reach * cos(az))
     cam.lookAt(targetX, targetY, 0)
+    // Preserve foreground contrast when the portrait camera pulls back.
+    scene.fog.density = baseFog * Math.min(1, 27 / r)
     land(t, d, cam)
     terrain(d)
     if (props) props(g, t)
@@ -278,6 +294,29 @@ export function makeView() {
         tag.style.top = 50 - pt.y * 50 + '%'
       }
     } else $('specter').hidden = true
+    if (g?.options.online) {
+      cam.updateMatrixWorld()
+      for (const p of g.options.online.peers) {
+        const racer = peloton[p.lane],
+          gap = p.x - g.x,
+          depth = -1.2 - 1.12 * p.lane,
+          tag = $('pacer' + p.lane)
+        racer.rig.visible = !p.left && !finish && Math.abs(gap) < 32
+        if (!racer.rig.visible) {
+          if (tag) tag.hidden = true
+          continue
+        }
+        racer.update(t, p.r, p.f, 0)
+        racer.rig.position.set(gap, p.y, depth)
+        racer.rig.rotation.z = p.a
+        const v = V(gap, p.y + 5.19, depth).project(cam)
+        if (tag) {
+          tag.hidden = Math.abs(gap) < 1.35 || Math.abs(v.x) > 0.88 || v.y > 0.44 || v.y < -0.81
+          tag.style.left = 50 + v.x * 50 + '%'
+          tag.style.top = 'calc(' + (50 - v.y * 50) + '% - ' + p.lane * 1.1 + 'em)'
+        }
+      }
+    }
     render.render(scene, cam)
   }
   function tune(scale) {
@@ -315,6 +354,9 @@ function effects(scene) {
   let confetti = 0
   const palette = [0xff5d49, 0xffdd34, 0xfff9df, 0x46edd2, 0xf799ff]
   function trigger(kind, g, o) {
+    if (kind === 'style' || kind === 'pickup')
+      spawn(16, 0.4, g.y + 3, [0xffcf25, white, 0x85fff3], 3.05, 0.12)
+    if (kind === 'hit') spawn(42, 9.6, 4.81, [0x65ecff, white, 0xffffc2], 6.2, 0.22)
     if (kind === 'calm') spawn(73, 9.6, 5.5, [0x6affff, 0xffffff, 0xc567ff], 7.4, 0.232, 2.7)
     if (kind === 'finish') {
       spawn(84, 0, 5, palette, 9, 0.217, 2.8)
@@ -336,6 +378,16 @@ function effects(scene) {
   }
   function tick(dt, t, d, g) {
     if (g && dt > 0) {
+      if (g.jet > 0.04)
+        spawn(
+          4,
+          2 + rand(0, 7.8),
+          3.51 + g.y + rand(-0.24, 0.33),
+          [0x76e6ff, white, 0x188ae7],
+          2.51,
+          0.119,
+          0.61,
+        )
       if (g.boost > 0) spawn(2, -1.72, g.y + 1, [0xffab21, 0xffef8a, 0x49ffff], 2, 0.131, 0.6)
       if (confetti > 0) {
         confetti -= dt

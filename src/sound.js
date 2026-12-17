@@ -43,6 +43,19 @@ export function music() {
       case 'fish':
         note(76 + [0, 4, 7, 9, 12][(g.chain - 1) % 5], 0, 0.19, 0.12)
         break
+      case 'style':
+      case 'hit':
+        riff([71, 76, 83, 88], 0.064, 0.17)
+        break
+      case 'pickup':
+        riff([74, 81, 83], 0.049, 0.11)
+        break
+      case 'spray':
+        note(88, 0, 0.43, 0.14, 'triangle', -41)
+        break
+      case 'trick':
+        note(69, 0, 0.48, 0.14, 'triangle', 19)
+        break
       case 'jump':
         note(56, 0, 0.28, 0.26, 'triangle', 17)
         break
@@ -106,7 +119,7 @@ export function music() {
     }
     if (next < ctx.currentTime) next = ctx.currentTime
     while (next < ctx.currentTime + 0.12) {
-      const off = [0, 3, 5, -2, 2][id],
+      const off = [0, 3, 5, -2, 2, 7][id],
         i = beat % 8,
         bar = Math.floor(beat / 8)
       const ch = chords[(bar + id) % 4],

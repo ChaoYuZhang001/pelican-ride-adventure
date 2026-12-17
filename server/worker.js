@@ -1,4 +1,7 @@
 import { verify, valid, version, trackInfo } from '../src/replay.js'
+export { RaceRoom } from './room.js'
+import { roomPattern } from './room.js'
+import { readCourses, submitCourse } from './studio.js'
 import { dayKey } from '../src/course.js'
 
 const site = 'https://chaoyuzhang001.github.io'
@@ -44,7 +47,7 @@ const isTime = (cat) => cat === 'full' || cat === 'fast'
 function rankParams(category, track) {
   if (!['fast', 'full', 'daily', 'score'].includes(category)) fail(400, 'category')
   let info = trackInfo(track)
-  if (!info || !!info.day !== (category === 'daily')) fail(400, 'track')
+  if (!info || info.adventure || !!info.day !== (category === 'daily')) fail(400, 'track')
   if (info.day && info.day !== dayKey()) fail(409, 'rollover')
   return info
 }
@@ -84,6 +87,7 @@ async function submit(db, id, body) {
   if (!valid(run)) fail(400, 'inputs')
   if (!cleanName(name) || !Number.isInteger(paint) || paint < 0 || paint > 5) fail(400, 'profile')
   const info = trackInfo(run.track)
+  if (info.adventure) fail(400, 'track')
   if (info.day && info.day !== dayKey()) fail(409, 'rollover')
   const result = verify(run)
   if (!result) fail(422, 'mismatch')
@@ -148,6 +152,7 @@ async function handle(req, env, url) {
   if (limiter && !(await limiter.limit({ key: req.headers.get('CF-Connecting-IP') || 'test' })).success)
     fail(429, 'slow_down')
   if (method === 'GET') {
+    if (path === '/v2/courses') return readCourses(db, q)
     if (path === '/v2/board') return rankings(db, q)
     const id = q.get('id')
     if (!idOk(id)) fail(400, 'id')
@@ -182,6 +187,7 @@ async function handle(req, env, url) {
   if (method === 'POST') {
     const id = await identity(req)
     const data = await body(req)
+    if (path === '/v2/course') return submitCourse(db, id, data, cleanName)
     if (path === '/v2/submit') return submit(db, id, data)
     if (path === '/v2/delete' && data.id === id) {
       await db.batch(
@@ -213,6 +219,19 @@ export default {
       !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
     )
       return new Response('Unavailable', { status: 403 })
+    const url = new URL(req.url)
+    if (url.pathname === '/v2/room' && req.method === 'GET') {
+      const code = url.searchParams.get('code')
+      if (!roomPattern.test(code) || req.headers.get('upgrade')?.toLowerCase() !== 'websocket')
+        return new Response('Invalid room', { status: 400 })
+      if (
+        env.POSTS &&
+        !(await env.POSTS.limit({ key: 'room:' + req.headers.get('CF-Connecting-IP') })).success
+      )
+        return new Response('Busy', { status: 429 })
+      const object = env.ROOMS.idFromName('v5/' + code)
+      return env.ROOMS.get(object).fetch(req)
+    }
     const headers = {
       'Access-Control-Allow-Origin': origin || site,
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',

@@ -1,4 +1,5 @@
 import { advance, createGame, newKeys } from './physics.js'
+import { safeCourse, workshop } from './voyage.js'
 import { daily } from './course.js'
 export const version = 2
 export const maxFrames = 120 * 120
@@ -17,6 +18,8 @@ export const formatTime = (t) => {
 }
 export function trackInfo(track) {
   if (typeof track !== 'string') return null
+  if (track.startsWith('studio-') && safeCourse(track.slice(7)))
+    return { index: +track[7], day: '', adventure: workshop(track.slice(7)) }
   if (/^island-[0-4]$/.test(track)) return { index: Number(track.slice(-1)), day: '' }
   if (/^day-[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(track)) {
     const day = track.slice(4)
@@ -50,7 +53,7 @@ export function valid(run) {
     run.frames < 1200 ||
     run.frames > maxFrames ||
     !Array.isArray(run.events) ||
-    !run.events.length ||
+    (!run.events.length && !run.track.startsWith('studio-')) ||
     run.events.length > maxEvents
   )
     return false
@@ -64,7 +67,7 @@ export function valid(run) {
 }
 export function player(run) {
   const info = trackInfo(run.track)
-  const game = createGame(info.index, info.day),
+  const game = createGame(info.index, info.day, info.adventure),
     key = newKeys(),
     events = run.events
   let input = 0,

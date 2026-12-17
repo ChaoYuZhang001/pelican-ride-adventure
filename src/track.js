@@ -59,6 +59,7 @@ const paints = [
   [0xbe9663, 0xc6d873, 0x895642, 0x604239, 0x644e39, 0x5cad4f, 0xff7352],
   [0xa9e2ff, 0xf6fdff, 0x79b5df, 0x546daf, 0x385777, 0xc0faff, 0xffffff],
   [0x495078, 0x57eaff, 0x2c3157, 0x191b49, 0x514387, 0x584996, 0xff71cd],
+  [0xeac698, 0xffffee, 0x8dd2cd, 0x6484aa, 0x99694d, 0x3bb6ad, 0xfe994e],
 ]
 function roadside(p, idx, menu) {
   const [road, edge, side, under, post, leaf, bud] = paints[idx]
@@ -251,10 +252,27 @@ export function buildTrack(scene, map, menu) {
     chunks.push(bake(p, true))
     a = r
   }
-  const end = map.storm || map.length + 60
+  if (map.adventure)
+    for (let { key, x } of map.segments) {
+      if (key === 'roof') {
+        const roof = group(root, x, 0, 0)
+        for (let j = 0; j < 9; j++) {
+          const h = map.height(x + 1.5 + j * 3)
+          box(roof, 0xb34b37, 1.5 + j * 3, h - 1.8, 1.91, 3.04, 2.82, 1.24)
+          for (let i = 0; i < 3; i++)
+            box(roof, 0x273356, j * 3 + i + 0.5, h - 0.43, 2.64, 1.03, 0.29, 0.33, 0.078)
+          box(roof, 0xffce66, 1.5 + j * 3, h - 1.55, 2.56, 1.8, 1.22, 0.12, 0.076)
+          for (let z of [-0.6, 0, 0.6])
+            box(roof, 0x9e422c, 1.5 + j * 3 + z, h - 1.55, 2.66, 0.066, 1.22, 0.12)
+        }
+        chunks.push(bake(roof))
+      }
+    }
+  const end = map.storm || map.battle || map.length + 60
   span(a, end)
   let extra = []
-  if (map.storm) for (let i = 0; i < 12; i++) extra.push(place(root, steady.clone(), end + i * 12))
+  if (map.storm || map.battle)
+    for (let i = 0; i < 12; i++) extra.push(place(root, steady.clone(), end + i * 12))
   return (x) => {
     root.position.x = -x
     for (let o of chunks) o.visible = o.position.x > x - 56 && o.position.x < x + 81

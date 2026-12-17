@@ -1,4 +1,7 @@
-import { createMenus } from './menus.js'
+import { multiplayer } from './arena.js'
+import { workshopUI } from './studio.js'
+import { postOffice, rank, progress } from './postoffice.js'
+import { createMenus, alertText } from './menus.js'
 import { formatTime } from './replay.js'
 import { setupRace, raceStep, profile, keep, today } from './league.js'
 import { makeView } from './view.js'
@@ -59,6 +62,22 @@ const league = createMenus({
   mode: () => mode,
   paint: () => data.paint,
 })
+const arena = multiplayer({
+  panel,
+  start,
+  home,
+  game: () => g,
+  mode: () => mode,
+  paint: () => data.paint,
+})
+const studio = workshopUI({
+  panel,
+  start,
+  game: () => g,
+  paint: () => data.paint,
+  host: (code) => arena.menu(code),
+})
+const post = postOffice({ panel, start, rating })
 function audioState() {
   sound.set(data.sound)
   $('audio').innerHTML = icon(data.sound ? 'volume-up-fill' : 'volume-mute-fill')
@@ -67,10 +86,17 @@ function audioState() {
 function hud() {
   const m = g.map,
     index = m.index
-  $('hud').classList.toggle('night', index >= 3)
+  $('hud').classList.toggle('night', index === 3 || index === 4)
   Array.from($('hearts').children).forEach((e, i) => e.classList.toggle('off', i >= g.health))
   const val = (e, s) => {
     if (e.textContent !== String(s)) e.textContent = s
+  }
+  const story = m.adventure && !m.adventure.author
+  $('spray').hidden = $('cargo').hidden = !story
+  if (story) {
+    val($('cargo'), m.adventure.parcel + ' · ' + (g.stamp ? '已盖戳' : '配送中'))
+    val($('spray').lastElementChild, (touch() ? '' : 'E · ') + g.water)
+    $('spray').classList.toggle('empty', !g.water)
   }
   val($('total'), g.fish)
   val($('timebox'), formatTime(g.ticks))
@@ -91,25 +117,41 @@ function hud() {
   }
   $('charge').style.transform = 'scaleX(' + g.energy + ')'
   $('dash').classList.toggle('wait', g.energy < 0.999)
-  const storm = g.enemySeen && g.sparks < 3
+  const boss = m.battle && g.enemySeen && g.bossHits < 3
+  const storm = m.storm && g.enemySeen && g.sparks < 3
   val($('stage'), m.day ? '每日 · ' + m.name : number(index + 1) + '  ' + m.name)
-  const progress = storm
-    ? 0.72 + g.sparks * 0.08
-    : m.storm
-      ? g.sparks === 3
-        ? 0.96 + 0.04 * (1 - (g.goal - g.x) / 19)
-        : (0.72 * g.x) / m.storm
-      : g.x / g.goal
+  const progress = boss
+    ? 0.72 + g.bossHits * 0.08
+    : m.battle
+      ? g.bossHits === 3
+        ? 0.96 + 0.04 * (1 - (g.goal - g.x) / 22)
+        : (0.72 * g.x) / m.battle
+      : storm
+        ? 0.72 + g.sparks * 0.08
+        : m.storm
+          ? g.sparks === 3
+            ? 0.96 + 0.04 * (1 - (g.goal - g.x) / 19)
+            : (0.72 * g.x) / m.storm
+          : g.x / g.goal
   val(
     $('distance'),
-    storm ? '光珠 ' + g.sparks + '/3' : Math.min(100, Math.floor(progress * 100)) + '%',
+    boss
+      ? '喷水 ' + g.bossHits + '/3'
+      : storm
+        ? '光珠 ' + g.sparks + '/3'
+        : Math.min(100, Math.floor(progress * 100)) + '%',
   )
   $('trail').style.width = Math.min(100, progress * 100) + '%'
   let hint = '',
     warning = ''
   if (g.time < 3.38)
-    hint =
-      index === 0 && !m.day
+    hint = m.adventure
+      ? story
+        ? touch()
+          ? '自动骑行 · 长按 ↑ 滑翔'
+          : '自动骑行 · 长按空格滑翔'
+        : '创作工坊 · 空中再按跳跃可翻转'
+      : index === 0 && !m.day
         ? touch()
           ? '自动骑行 · 轻点 ↑ 跳跃，长按滑翔'
           : '自动骑行 · 轻按空格跳跃，长按滑翔'
@@ -122,11 +164,11 @@ function hud() {
       if (index === 0 || r - l > 7.5)
         warning = now ? '↑  现在起跳' : r - l > 7.5 ? '前方长桥缺口 · 长按滑翔' : '断桥在前方'
     }
-    if (!m.day && index === 0 && g.x > 28 && g.x < 38.7) {
+    if (!m.adventure && !m.day && index === 0 && g.x > 28 && g.x < 38.7) {
       hint = ''
       warning = g.x > 32.85 ? '↑  起跳拿海星' : '跟着小鱼起跳'
     }
-    if (!m.day && index === 0 && g.x > 99 && g.x < 111)
+    if (!m.adventure && !m.day && index === 0 && g.x > 99 && g.x < 111)
       hint = touch() ? '闪电键冲刺 · 收集小鱼充能' : '按 Shift 冲刺 · 收集小鱼充能'
   }
   if (g.tipTime > 0) hint = g.tip
@@ -168,12 +210,15 @@ function screen(name) {
   $('home').hidden = !['home'].includes(name)
   $('hud').hidden = !g
   $('pause').hidden = !g
-  $('help').hidden = !!g
+  $('map').hidden = $('help').hidden = !!g
   $('utility').hidden = false
   $('profile').hidden = name !== 'home'
-  if (name === 'home') league.title()
+  if (name === 'home') {
+    league.title()
+    $('post').lastElementChild.textContent = rank() ? '海岛邮路　' + progress() : '海岛邮路'
+  }
   if (g) hud()
-  $('start').firstElementChild.nextElementSibling.textContent = level() > 0 ? '继续冒险' : '开始冒险'
+  $('start').firstElementChild.nextElementSibling.textContent = level() > 0 ? '继续冒险' : '经典冒险'
 }
 function panel(name, title, tag, body, canClose = true) {
   mode = name
@@ -197,7 +242,7 @@ function panel(name, title, tag, body, canClose = true) {
   $('card').scrollTop = 0
   $('card').dataset.screen = name
   const focus =
-    $('card').querySelector('.cta,button[aria-pressed=true]') ||
+    $('card').querySelector('.cta:enabled,button[aria-pressed=true],button.accent:enabled') ||
     $('card').querySelector('button:not(:disabled)')
   if (focus && !touch()) focus.focus({ preventScroll: true })
 }
@@ -216,7 +261,9 @@ function action(a, label, sign, primary = false) {
 const back = () => action('home', '主菜单', 'house-fill')
 const restart = () => action('again', '重玩本关', 'arrow-repeat')
 const menu = () => action('map', '选关', 'map-fill')
-function home() {
+function home(keepRoom = false) {
+  $('notice').hidden = true
+  if (keepRoom !== true) arena.exit()
   g = null
   view.setup(null)
   view.paint(paints[data.paint][1])
@@ -224,10 +271,10 @@ function home() {
   view.draw(0)
 }
 function start(i, options = {}) {
-  if (options.day && options.day !== today()) return league.dailyMenu()
+  if (!options.online && options.day && options.day !== today()) return league.dailyMenu()
   if (i > 0 && !data.records[i - 1] && !options.open) return
   $('notice').hidden = true
-  g = createGame(i, options.day || '')
+  g = createGame(i, options.day || '', options.adventure)
   g.options = options
   setupRace(g, options.opponent)
   $('specter').textContent = options.opponent?.name || ''
@@ -238,6 +285,16 @@ function start(i, options = {}) {
   document.activeElement?.blur()
 }
 function goPause() {
+  if (g?.options.online && mode === 'game') {
+    const race = g.options.online
+    if (document.hidden || performance.now() < race.leaveUntil) {
+      home()
+      return
+    }
+    race.leaveUntil = performance.now() + 3200
+    alertText('比赛还在继续，再按一次退出比赛')
+    return
+  }
   if (mode === 'game' && !['finish', 'win', 'lost'].includes(g.phase)) {
     panel(
       'pause',
@@ -269,12 +326,18 @@ function controls() {
             ? '收集小鱼充能。按闪电键冲刺，撞开挡路的螃蟹和水母。'
             : '收集小鱼充能。按 Shift 冲刺，撞开挡路的螃蟹和水母。',
         ],
-        ['star-fill', '跟着鱼群穿过断桥和风柱。每关有三颗海星，集齐后解锁新配色。'],
+        [
+          'droplet-fill',
+          a
+            ? '送信时拾取水滴，按水滴键喷水。空中再点一次 ↑ 可翻转。'
+            : '送信时拾取水滴，按 E 喷水。起跳后再按一次空格可翻转。',
+        ],
+        ['star-fill', '跟着鱼群穿过断桥和风柱。经典冒险中收集海星可以解锁新配色。'],
       ]
         .map(([k, text]) => '<span>' + icon(k) + text + '</span>')
         .join('') +
       '</div>' +
-      action(g ? 'resume' : 'start', g ? '继续骑行' : '出发', 'play-fill', true),
+      action(g ? 'resume' : 'post-map', g ? '继续骑行' : '海岛邮路', 'play-fill', true),
   )
 }
 function mapMenu() {
@@ -353,11 +416,17 @@ function wardrobe() {
   )
 }
 function result() {
+  if (g.options.online) {
+    arena.end(g)
+    return arena.results()
+  }
   const s = g.map.index,
     win = g.phase === 'win',
     last = s === 4,
     r = data.records[s]
   const before = sum()
+  if (g.map.adventure?.author) return studio.result(g)
+  if (win && g.map.adventure && !g.map.adventure.author) return post.result(g)
   if (win && !g.evaluated) {
     g.evaluated = true
     g.personalBest = keep(g, g.trace)
@@ -448,11 +517,24 @@ function result() {
   }
 }
 function onEvent(type, obj) {
+  if (g.options.online && type === 'finish') arena.end(g)
   sound.play(type, g)
   view.event(type, obj)
   if (type === 'result' || type === 'loss') result()
 }
 function dismiss() {
+  if (['multiplayer', 'connecting'].includes(mode)) return home()
+  if (['studio', 'gallery', 'blueprint'].includes(mode)) {
+    if (mode === 'studio') home()
+    else if (mode === 'blueprint') studio.browse()
+    else studio.editor()
+    return
+  }
+  if (['atlas', 'mail', 'letters'].includes(mode)) {
+    if (mode === 'mail' || mode === 'letters') post.map()
+    else home()
+    return
+  }
   if (['league', 'race', 'day', 'personal', 'friends', 'rider', 'practice'].includes(mode)) {
     if (g && (g.phase === 'win' || g.phase === 'lost')) result()
     else if (g) home()
@@ -469,6 +551,9 @@ function dismiss() {
   }
 }
 function choose(a) {
+  if (a.startsWith('mp-')) return arena.choose(a.slice(3))
+  if (a.startsWith('st-')) return studio.choose(a.slice(3))
+  if (a.startsWith('post-')) return post.choose(a.slice(5))
   if (a.startsWith('lg-')) return league.choose(a.slice(3))
   if (a.startsWith('level')) return start(+a.slice(5))
   if (a.startsWith('paint')) {
@@ -531,6 +616,9 @@ $('modal').onclick = (e) => {
 }
 for (let [id, fn] of Object.entries({
   start: () => start(level()),
+  post: post.map,
+  studio: studio.editor,
+  arena: () => arena.menu(),
   map: mapMenu,
   help: controls,
   wardrobe,
@@ -578,6 +666,7 @@ const controlsByCode = {
   KeyA: 'brake',
   ArrowDown: 'brake',
   KeyS: 'brake',
+  KeyE: 'spray',
   KeyX: 'dash',
   ShiftLeft: 'dash',
   ShiftRight: 'dash',
@@ -585,15 +674,22 @@ const controlsByCode = {
   ArrowUp: 'jump',
 }
 function control(k, down) {
-  if (mode !== 'game') return
+  if (mode !== 'game' || (g.options.online && performance.now() < g.options.online.goAt)) return
   if (k === 'jump' && down && !key.jump) key.press = true
+  if (k === 'spray') {
+    if (down) key.spray = true
+    return
+  }
   if (k === 'dash') {
     if (down) key.dash = true
   } else key[k] = down
 }
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' && e.code !== 'Escape') {
-    if (e.key === 'Enter' && !e.isComposing) league.choose(e.target.id === 'nickname' ? 'save' : 'add')
+    if (e.key === 'Enter' && !e.isComposing)
+      e.target.id === 'roomKey'
+        ? arena.choose('join')
+        : league.choose(e.target.id === 'nickname' ? 'save' : 'add')
     return
   }
   if (e.ctrlKey || e.altKey || e.metaKey) return
@@ -603,6 +699,7 @@ addEventListener('keydown', (e) => {
     const buttons = [...$('card').querySelectorAll('button:not(:disabled),input')],
       i = buttons.indexOf(document.activeElement)
     e.preventDefault()
+    if (!buttons.length) return
     buttons[(i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus()
     return
   }
@@ -623,7 +720,7 @@ addEventListener('keydown', (e) => {
   }
   if (mode === 'home' && (c === 'Enter' || c === 'Space') && e.target.tagName !== 'BUTTON') {
     e.preventDefault()
-    $('start').click()
+    $('post').click()
     return
   }
   if (k) control(k, true)
@@ -659,7 +756,10 @@ $('view').onpointerup = $('view').onpointercancel = () => {
   if (!touch()) control('jump', false)
 }
 document.addEventListener('contextmenu', (e) => e.preventDefault())
-addEventListener('blur', goPause)
+addEventListener('blur', () => {
+  if (!g?.options.online) goPause()
+  else key = newKeys()
+})
 document.onvisibilitychange = () => {
   frameTime = 0
   if (document.hidden) goPause()
@@ -673,7 +773,8 @@ addEventListener('resize', () => {
 })
 function update(dt) {
   if (mode === 'game') {
-    lag += dt
+    if (g.options.online) lag = arena.clock(g, dt)
+    else lag += dt
     while (lag >= step && mode === 'game') {
       raceStep(g, key)
       advance(g, key, onEvent)
@@ -711,11 +812,21 @@ try {
   audioState()
   home()
   $('loader').hidden = true
-  league.inviteFromURL()
-  addEventListener('hashchange', league.inviteFromURL)
+  function receiveInvite() {
+    const params = new URLSearchParams(location.hash.slice(1))
+    if (mode !== 'home') return
+    if (arena.invite(params) || studio.invite(params)) {
+      try {
+        history.replaceState(null, '', location.pathname + location.search)
+      } catch {}
+    } else league.inviteFromURL()
+  }
+  receiveInvite()
+  addEventListener('hashchange', receiveInvite)
   requestAnimationFrame(loop)
   if (__DEV__)
     window.debugGame = {
+      post,
       start,
       update,
       get state() {

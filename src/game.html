@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="和戴水手帽的鹈鹕一起，骑行、跳跃、滑翔穿越五座海岛。每日挑战、全球排行榜和好友幽灵竞速，键盘和触屏都能玩。">
+<meta name="description" content="和鹈鹕邮差皮可骑行穿越六座海岛。送信、喷水、空翻，还能设计赛道、挑战全球排行榜和邀请好友开一局 2 至 4 人实时竞速。">
 <meta name="theme-color" content="#4dc2f0">
-<title>鹈鹕骑行大冒险 · Pelican Ride Adventure</title>
+<title>鹈鹕骑行大冒险 · Pelican Ride Adventure 5.0</title>
 <link rel="icon" href="data:,">
 <style>/*game.css*/</style>
 </head>
@@ -13,20 +13,21 @@
 <canvas id="view" aria-label="3D 横版骑行游戏"></canvas>
 <main id="home" hidden>
  <div class="logo" role="img" aria-label="鹈鹕骑行大冒险">
-   <div class="ribbon">PELICAN RIDE</div>
+   <div class="ribbon">PICO　/　5.0</div>
    <div class="text one" aria-hidden="true"><b>鹈</b><b>鹕</b><b>骑</b><b>行</b></div>
    <div class="text two" aria-hidden="true"><b>大</b><b>冒</b><b>险</b></div>
    <i class="shine a"></i><i class="shine b"></i><i class="shine c"></i>
  </div>
  <div class="entry">
-  <button class="cta" id="start"><i class="i-play-fill"></i><span>开始冒险</span></button>
-  <div class="select duet"><button id="daily" class="small"><i class="i-sunset-fill"></i>每日挑战</button><button id="rank" class="small"><i class="i-trophy-fill"></i>排行榜</button></div>
-  <div class="select extras"><button id="map" class="small"><i class="i-map-fill"></i>选关</button><button id="wardrobe" class="small"><i class="i-palette-fill"></i>换装</button></div>
+  <button class="cta" id="post"><i class="i-envelope-fill"></i><span>海岛邮路</span></button>
+  <div class="select duet"><button class="small" id="start"><i class="i-play-fill"></i><span>经典冒险</span></button><button id="wardrobe" class="small"><i class="i-palette-fill"></i>换装</button></div>
+  <div class="select duet"><button class="small" id="arena"><i class="i-people-fill"></i>多人竞速</button><button class="small" id="studio"><i class="i-pencil-square"></i>创作工坊</button></div><div class="select duet"><button id="daily" class="small"><i class="i-sunset-fill"></i>每日挑战</button><button id="rank" class="small"><i class="i-trophy-fill"></i>排行榜</button></div>
+
  </div>
 </main>
 <button id="profile" hidden aria-label="我的骑手名片"></button>
 <div id="hud" hidden>
- <div id="vs" hidden></div><div id="specter" hidden></div>
+ <div id="rivals"></div><div id="raceClock" hidden></div><div id="positions" hidden></div><div id="cargo" hidden></div><button id="spray" data-control="spray" aria-label="喷水" hidden><i class="i-droplet-fill"></i><span></span></button><div id="vs" hidden></div><div id="specter" hidden></div>
  <div class="vitals">
   <div id="hearts" aria-label="爱心"><i class="i-heart-fill"></i><i class="i-heart-fill"></i><i class="i-heart-fill"></i></div>
   <div class="stat"><i class="fish"></i><b id="total">0</b><div id="stars"></div></div>
@@ -46,6 +47,7 @@
  </div>
 </div>
 <div id="utility" hidden>
+ <button class="round" id="map" title="经典选关" aria-label="经典选关"><i class="i-map-fill"></i></button>
  <button class="round" id="help" aria-label="游戏玩法" title="游戏玩法"><i class="i-question-lg"></i></button>
  <button class="round" id="audio" aria-label="声音" title="声音 (M)"><i class="i-volume-up-fill"></i></button>
  <button class="round" id="screen" aria-label="全屏" title="全屏 (F)"><i class="i-fullscreen"></i></button>

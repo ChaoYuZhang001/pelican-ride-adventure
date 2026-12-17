@@ -44,7 +44,7 @@ export function alertText(txt) {
   clearTimeout(noteTimer)
   noteTimer = setTimeout(() => ($('notice').hidden = true), 3200)
 }
-async function copy(text) {
+export async function copy(text) {
   if (!text) return alertText('请在支持安全存储的浏览器中打开游戏')
   try {
     await navigator.clipboard.writeText(text)
@@ -98,7 +98,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
         '</div>' +
         '<label class="auto"><input id="auto" type="checkbox" ' +
         (profile.auto ? 'checked' : '') +
-        '>通关后自动公开成绩</label>' +
+        '>自动公开经典冒险与每日挑战成绩</label>' +
         note(
           '公开后，其他人可以查看昵称、配色和成绩，下载按键回放进行幽灵竞速。身份保存在当前浏览器，清除数据后将无法管理旧记录。',
         ) +
@@ -530,7 +530,7 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
             'personal',
             '撤下公开记录？',
             'PRIVACY',
-            note('将从云端删除此骑手的昵称、成绩和公开回放。保留本机游戏进度。') +
+            note('将从云端删除此骑手的昵称、成绩、工坊作品和公开回放。保留本机游戏进度。') +
               select(btn('personal', '取消', 'x-lg'), btn('erase', '确认撤下', 'check-lg')),
           )
         case 'personal':

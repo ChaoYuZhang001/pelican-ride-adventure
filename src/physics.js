@@ -4,9 +4,16 @@ export const step = 1 / 120
 const { abs, min, max } = Math
 export const approach = (a, b, d) => (a < b ? min(a + d, b) : max(a - d, b))
 export const bits = (x) => (x & 1) + ((x >> 1) & 1) + ((x >> 2) & 1)
-export const newKeys = () => ({ gas: false, brake: false, jump: false, dash: false, press: false })
-export function createGame(index, day = '') {
-  const map = course(index, day)
+export const newKeys = () => ({
+  gas: false,
+  brake: false,
+  jump: false,
+  dash: false,
+  press: false,
+  spray: false,
+})
+export function createGame(index, day = '', adventure = null) {
+  const map = course(index, day, adventure)
   return {
     map,
     x: 0,
@@ -21,6 +28,16 @@ export function createGame(index, day = '') {
     boost: 0,
     shield: 0,
     fish: 0,
+    cargo: 0,
+    water: 0,
+    jet: 0,
+    gulp: 0,
+    stamp: false,
+    twirl: 0,
+    flipped: false,
+    tricks: 0,
+    bossHits: 0,
+    stun: 0,
     starMask: 0,
     chain: 0,
     chainTime: 0,
@@ -68,6 +85,8 @@ export function resetAt(g, x) {
   g.y = g.map.height(x)
   g.v = g.map.speed
   g.ground = true
+  g.flipped = false
+  g.twirl = 0
   g.vy = 0
   g.shield = 1.95
   g.fly = g.wind = g.air = g.buffer = g.boost = g.angle = 0
@@ -77,15 +96,16 @@ export function resetAt(g, x) {
   g.phase = 'ride'
   // Launchers and ramps must work again after a fall.
   g.map.items.forEach((o) => {
-    if (o.x >= x && ['wind', 'pad'].includes(o.kind)) o.used = false
+    if (o.x >= x && ['wind', 'pad', 'spring'].includes(o.kind)) o.used = false
   })
 }
 export function retryCheckpoint(g) {
   g.health = 3
   g.falls++
-  if (g.map.storm && g.checkpoint >= g.map.storm - 16) {
+  if ((g.map.storm && g.checkpoint >= g.map.storm - 16) || g.map.battle) {
     g.map.discardWaves()
-    g.waves = g.sparks = 0
+    g.waves = g.sparks = g.bossHits = 0
+    g.water = g.jet = g.stun = 0
     g.enemySeen = false
   }
   resetAt(g, g.checkpoint)
@@ -130,6 +150,36 @@ export function advance(g, key, emit = () => {}) {
     return
   }
   g.clock += d
+  const dispatch = map.adventure && !map.adventure.author
+  if (map.adventure) {
+    for (const k of ['jet', 'gulp', 'stun', 'twirl']) g[k] = max(0, g[k] - d)
+    if (key.press && !g.ground && g.air > 0.19 && g.vy > -0.9 && !g.flipped && !g.coyote) {
+      g.flipped = true
+      g.twirl = 0.52
+      emit('trick')
+    }
+    if (dispatch && key.spray) {
+      if (g.water && g.jet <= 0) {
+        g.jet = 0.47
+        g.water--
+        emit('spray')
+        if (map.battle && g.enemySeen && g.bossHits < 3 && g.stun <= 0) {
+          g.bossHits++
+          g.stun = 1.02
+          g.points += 350
+          message(g, '喷水命中！ ' + g.bossHits + ' / 3', 1.1)
+          emit('hit')
+          if (g.bossHits === 3) {
+            g.goal = g.x + 22
+            for (const o of map.items) if (o.wave !== undefined && o.x > g.x) o.used = true
+            message(g, '邮路畅通！')
+            emit('calm')
+          }
+        }
+      } else if (!g.water) message(g, '先收集蓝色水滴', 0.89)
+    }
+    key.spray = false
+  }
   for (const p of ['boost', 'shield', 'wind', 'chainTime', 'squash', 'buffer']) g[p] = max(0, g[p] - d)
   if (g.chainTime === 0) g.chain = 0
   if (key.press) g.buffer = 0.155
@@ -149,7 +199,10 @@ export function advance(g, key, emit = () => {}) {
         ? map.speed * 1.25
         : map.speed
   if (!g.ground) target = max(map.speed * 0.91, target)
+  if (g.cargo && g.ground && !key.brake && !g.boost)
+    target += g.cargo * max(0, map.height(g.x - 0.5) - map.height(g.x + 0.5)) * 3
   g.v = approach(g.v, target, d * (g.boost ? 33 : g.ground ? 16 : 6))
+
   let lastX = g.x,
     lastY = g.y
   g.x += g.v * d
@@ -171,13 +224,21 @@ export function advance(g, key, emit = () => {}) {
     g.vy = 0
     g.air = 0
   }
-  let glide = !g.ground && (g.wind > 0 || (key.jump && g.air > 0.24 && g.air < 1.79))
+  let glide = !g.ground && (g.wind > 0 || (key.jump && g.air > 0.24 && g.air < 1.79 - g.cargo * 0.085))
   if (!g.ground) {
     g.air += d
     g.vy -= 32 * d
-    if (glide && g.vy < 0) g.vy = max(g.vy, -3.08)
+    if (glide && g.vy < 0) g.vy = max(g.vy, -3.08 - 0.156 * g.cargo)
     g.y += g.vy * d
     if (g.y <= groundY && g.vy <= 0 && (!gap || gap[1] - g.x < 0.86) && lastY > groundY - 0.51) {
+      if (g.flipped && g.twirl <= 0) {
+        g.tricks++
+        g.points += 120
+        message(g, '空翻落地！ +120', 0.86)
+        emit('style')
+      }
+      g.twirl = 0
+      g.flipped = false
       emit('land', g.vy)
       g.ground = true
       g.vy = g.wind = 0
@@ -210,11 +271,60 @@ export function advance(g, key, emit = () => {}) {
     }
     if (g.waves > 12 && map.items.length > 140) map.discardWaves(g.x - 70)
   }
+  if (map.battle && g.bossHits < 3 && g.x > map.battle - 42) {
+    if (!g.enemySeen && g.x >= map.battle) {
+      g.enemySeen = true
+      emit('storm')
+      message(g, '收集蓝色水滴，喷水命中 3 次！', 2.76)
+    }
+    while (g.x + 60 > map.battle + g.waves * 34) map.wave(g.waves++)
+    if (g.waves > 12 && map.items.length > 140) map.discardWaves(g.x - 60)
+  }
+  if (g.jet > 0) {
+    for (const enemy of map.items)
+      if (
+        !enemy.used &&
+        ['crab', 'jelly'].includes(enemy.kind) &&
+        enemy.x >= g.x - 1.2 &&
+        enemy.x <= g.x + 12.4
+      ) {
+        enemy.used = true
+        g.points += 100
+        emit('pop', enemy)
+      }
+  }
   for (const o of map.near(g.x)) {
     if (o.used || o.x < g.x - 2.6 || o.x > g.x + 2.6) continue
     let dx = o.x - g.x,
       dy = objectY(map, o, g.time) - g.y
     switch (o.kind) {
+      case 'parcel':
+        if (abs(dx) < 1.2) {
+          g.cargo = map.adventure.mass
+          g.gulp = 0.49
+          o.used = true
+          emit('pickup', o)
+          message(g, '已装好 · ' + map.adventure.parcel, 1.2)
+        }
+        break
+      case 'stamp':
+        if (abs(dx) < 1.68 && abs(dy - 2.9) < 2.82) {
+          g.stamp = true
+          g.points += 350
+          o.used = true
+          emit('star', o)
+          message(g, '找到隐藏邮戳！', 1.25)
+        }
+        break
+      case 'water':
+        if (abs(dx) < 1.7 && dy > -0.97 && dy < 4.32) {
+          g.water = min(3, g.water + 1)
+          o.used = true
+          g.gulp = 0.4
+          emit('pickup', o)
+          message(g, '已吸水 · 按 E 或点水滴喷水', 1.64)
+        }
+        break
       case 'fish':
       case 'star':
       case 'heart':
@@ -228,6 +338,7 @@ export function advance(g, key, emit = () => {}) {
           break
         o.used = true
         if (o.kind === 'fish') {
+          if (dispatch) g.gulp = 0.233
           g.fish++
           g.chain++
           g.chainTime = 1.34
@@ -264,6 +375,7 @@ export function advance(g, key, emit = () => {}) {
           emit('dash', o)
         }
         break
+      case 'spring':
       case 'wind':
         if (dx < 0.65 && dx > -0.69) {
           o.used = true
@@ -273,6 +385,10 @@ export function advance(g, key, emit = () => {}) {
           g.coyote = g.air = 0
           g.wind = 1.49
           g.buffer = 0
+          if (o.kind === 'spring') {
+            g.vy = 20.37
+            message(g, '蘑菇弹跳！', 0.74)
+          }
           emit('wind', o)
         }
         break
@@ -312,7 +428,7 @@ export function advance(g, key, emit = () => {}) {
       }
     }
   }
-  if ((!map.storm || g.sparks >= 3) && g.x >= g.goal) {
+  if ((!map.storm || g.sparks >= 3) && (!map.battle || g.bossHits >= 3) && g.x >= g.goal) {
     g.phase = 'finish'
     g.eventTime = 0
     g.boost = 0

@@ -2,7 +2,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { buildSync } from 'esbuild'
 const dev = process.argv.includes('--dev')
 const read = (path) => readFileSync(path, 'utf8')
-const css = (read('src/icons.css') + read('src/game.css') + read('src/league.css')).replaceAll(
+const css = (
+  read('src/icons.css') +
+  read('src/game.css') +
+  read('src/league.css') +
+  read('src/islands.css')
+).replaceAll(
   /asset\(([^)]+)\)/g,
   (_, file) =>
     'url(data:font/woff2;base64,' + readFileSync('assets/' + file + '.woff2').toString('base64') + ')',

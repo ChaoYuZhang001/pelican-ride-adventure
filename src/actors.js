@@ -107,6 +107,44 @@ function badge(g, type) {
 function makeObject(kind) {
   const g = new T.Group()
   switch (kind) {
+    case 'spring':
+      ball(g, cream, 0, 0.45, 0, 0.57, 0.56, 0.55)
+      ball(g, coral, 0, 0.89, 0, 1.41, 0.47, 1.13)
+      ball(g, 0xff7650, 0, 1.1, 0, 1.2, 0.36, 1.08)
+      for (let j = 0; j < 7; j++)
+        pebble(
+          g,
+          white,
+          0.935 * sin((j * TAU) / 7),
+          1.245,
+          0.858 * cos((j * TAU) / 7),
+          0.19,
+          0.11,
+          0.177,
+        )
+      pebble(g, white, 0, 1.41, 0, 0.29, 0.103, 0.24)
+      eyes(g, 0, 0.47, 0.52, 0.165, 0.113)
+      break
+    case 'stamp':
+      ring(g, lemon, 0, 0, 0, 1.03, 0.092)
+      ring(g, pearl, 0, 0, 0, 0.938, 0.029)
+      box(g, 0xfffbdd, 0, 0, 0, 1.33, 0.94, 0.18, 0.07)
+      for (const side of sides) rod(g, coral, [0.56 * side, 0.356, 0.12], [0, -0.051, 0.12], 0.05)
+      pebble(g, 0xff3554, 0, -0.116, 0.183, 0.125)
+      break
+    case 'parcel':
+      box(g, 0xe68327, 0, 0, 0, 1.31, 1.07, 1.05, 0.12)
+      box(g, lemon, 0, 0.341, 0, 1.41, 0.29, 1.15, 0.052)
+      box(g, coral, 0, 0.029, 0, 0.18, 1.17, 1.18, 0.012)
+      for (const side of sides)
+        ring(g, coral, 0.182 * side, 0.71, 0, 0.159, 0.052).rotation.z = side * 0.5
+      break
+    case 'water':
+      ball(g, aqua, 0, -0.13, 0, 0.65, 0.69, 0.65)
+      rod(g, aqua, [0, 0.11, 0], [0, 1.04, 0], 0.6, 0.036, 16)
+      pebble(g, white, -0.234, 0.187, 0.51, 0.141, 0.209, 0.11)
+      ring(g, white, 0, 0.069, 0, 1.03, 0.067)
+      break
     case 'fish':
       ball(g, lemon, 0.053, 0, 0, 0.443, 0.284, 0.191, low)
       for (let s of sides)
@@ -302,11 +340,95 @@ function octopus(root) {
     legs.forEach((p, i) => (p.rotation.z = sin(i * 1.97 + t * 3.48) * 0.32))
   }
 }
+function guard(root, kind) {
+  const king = group(root),
+    wings = []
+  if (kind === 'gale') {
+    ball(king, 0x4843a8, 0, 0, 0, 2.36, 2.22, 1.96)
+    ball(king, 0xfff4dc, -0.182, -0.57, 1.3, 1.67, 1.26, 0.767)
+    for (const s of sides) {
+      const wing = group(king, s * 1.79, 0.05, -0.15)
+      for (let j = 0; j < 4; j++)
+        ball(
+          wing,
+          [0x7246cc, 0x7261ed, 0x66cdeb, 0xdef6ff][j],
+          s * (1.39 - 0.132 * j),
+          0.54 - j * 0.451,
+          0,
+          1.86 - 0.155 * j,
+          0.397,
+          0.46,
+        ).rotation.z = s * (0.47 - j * 0.21)
+      wings.push(wing)
+      box(king, 0x172753, 0.75 * s, 1.06, 1.92, 1.14, 0.232, 0.208, 0.071).rotation.z = s * 0.38
+      pebble(king, 0xffb938, 0.628 * s, -1.91, 0.71, 0.42, 0.32, 0.49)
+      ball(king, 0x7143b5, 0.98 * s, 1.72, 0, 0.424, 0.956, 0.563).rotation.z = -s * 0.46
+    }
+    eyes(king, 0, 0.491, 1.67, 0.76, 0.475)
+    ball(king, gold, -0.19, -0.273, 2.15, 1.01, 0.389, 0.624)
+    ball(king, 0xef751d, -0.155, -0.595, 2.12, 0.724, 0.334, 0.45)
+    for (let i = 0; i < 3; i++) pebble(king, 0x44dce9, (i - 1) * 0.33, 1.61, 1.13, 0.128, 0.308, 0.124)
+  } else {
+    const crab = place(king, makeObject('crab'))
+    crab.scale.setScalar(2.69)
+    crab.position.y = -2.1
+    for (const s of sides) {
+      const claw = group(king, s * 3.36, 0.46, 0)
+      for (const p of sides)
+        ball(claw, coral, s * 0.11 + p * 0.49, 1.08, 0, 0.441, 0.97, 0.61).rotation.z = p * 0.305
+      ball(claw, 0xd63a23, 0, 0.33, 0.04, 1.1, 0.83, 0.75)
+      wings.push(claw)
+    }
+  }
+  for (let j = -1; j <= 1; j++) {
+    rod(king, lemon, [j * 0.73, 1.69, 0.16], [j * 1.09, 3.03 - 0.21 * abs(j), 0.16], 0.61, 0.093)
+    pebble(king, pearl, j * 1.09, 3.03 - 0.21 * abs(j), 0.16, 0.195)
+  }
+  return (g, t) => {
+    king.visible = g.enemySeen && g.bossHits < 3
+    if (!king.visible) return
+    king.position.set(
+      10.54 + sin(0.74 * t) + g.stun * 0.95,
+      4.56 + 0.64 * sin(t * 3.31) + g.stun * 0.62,
+      -6.46,
+    )
+    king.rotation.set(
+      0.059 * cos(t * 5),
+      -0.329 + 0.061 * sin(t * 1.31),
+      0.09 * sin(t * 2.4) + 0.21 * g.stun * sin(20 * t),
+    )
+    wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * (0.19 + 0.47 * sin(t * 5.12))))
+  }
+}
+function fountain(root) {
+  const drops = []
+  for (let i = 0; i < 25; i++) drops.push(pebble(root, i % 3 ? aqua : white, 0, 0, 0, 0.18))
+  return (g, t) => {
+    for (let i = 0; i < drops.length; i++) {
+      const drop = drops[i],
+        u = i / 24
+      drop.visible = g.jet > 0 && u < (0.47 - g.jet) * 6.9
+      if (!drop.visible) continue
+      const h = 3.49 + g.y
+      drop.position.set(
+        1.86 + u * 10.1,
+        h +
+          (g.enemySeen ? 4.41 - h : -h + 0.8) * u +
+          1.4 * sin(PI * u) +
+          0.091 * cos(t * 37 + 1.24 * i),
+        g.enemySeen ? -5.9 * u : 0,
+      )
+      const k = (0.171 + 0.08 * sin(i * 2.8 + t * 68)) * Math.min(1, g.jet * 6)
+      drop.scale.set(k * 2.13, k, k)
+    }
+  }
+}
 export function actors(root, map) {
   const templates = {},
     live = new Map(),
     end = place(root, makeObject('end'))
-  const storm = map.storm ? octopus(root) : null
+  const storm = map.storm ? octopus(root) : map.battle ? guard(root, map.adventure.boss) : null
+  const spray = map.adventure && !map.adventure.author ? fountain(root) : null
   return (g, t) => {
     for (const [o, p] of live) {
       if (o.used || o.x < g.x - 29 || o.x > g.x + 51) {
@@ -328,6 +450,9 @@ export function actors(root, map) {
         case 'star':
         case 'fish':
         case 'heart':
+        case 'stamp':
+        case 'water':
+        case 'parcel':
           p.rotation.y = sin(t * 3 + o.x * 0.34) * 0.47
           p.rotation.z = sin(t * 2.1 + o.x * 0.29) * 0.096
           break
@@ -348,7 +473,9 @@ export function actors(root, map) {
       }
     }
     if (storm) storm(g, t)
-    end.visible = (!map.storm || g.sparks === 3) && g.goal - g.x < 47
+    if (spray) spray(g, t)
+    end.visible =
+      (!map.storm || g.sparks === 3) && (!map.battle || g.bossHits === 3) && g.goal - g.x < 47
     end.position.x = g.goal - g.x
   }
 }
