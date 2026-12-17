@@ -205,6 +205,30 @@ export function course(index, day = '', adventure = null) {
       key = part.replace('*', '')
     segments.push({ key, x })
     switch (key) {
+      case 'switch':
+        trail(x + 4, 12, 2.62)
+        length += 39
+        break
+      case 'bridge':
+        gaps.push([x + 13, x + 36])
+        trail(x + 5, 11, 2.86)
+        length += 39
+        break
+      case 'launch':
+        hill(x, 22, 1.8)
+        trail(x + 3, 8, 2.6)
+        length += 27
+        break
+      case 'whale':
+        trail(x + 3, 5)
+        arc(x + 17, 12, 2.32)
+        length += 43
+        break
+      case 'drift':
+        gaps.push([x, x + 14.5])
+        trail(x + 5, 6, 2.24, 7.42)
+        length += 24
+        break
       case 'beach':
         trail(x + 6, 7, 2.65)
         hill(x, 28, 0.95)
@@ -330,7 +354,10 @@ export function course(index, day = '', adventure = null) {
       if (x > start && x < start + width) return h * Math.sin(((x - start) * Math.PI) / width) ** 2
     return 0
   }
-  const hole = (x) => gaps.find(([l, r]) => x > l && x < r)
+  const hole = function (x) {
+    if (adventure?.special === 'bridge' && this?.open) return undefined
+    return gaps.find(([l, r]) => x > l && x < r)
+  }
   // The storm can last longer than the route. New bands keep arriving until
   // the player has recovered three sparks. Never strand a missed objective.
   function wave(n) {

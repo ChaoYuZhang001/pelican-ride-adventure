@@ -1,3 +1,4 @@
+import { beforeSpecial, afterSpecial } from './special.js'
 import { course } from './course.js'
 
 export const step = 1 / 120
@@ -87,6 +88,10 @@ export function resetAt(g, x) {
   g.ground = true
   g.flipped = false
   g.twirl = 0
+  if (g.map.adventure?.special === 'whale') {
+    g.spout = 0
+    g.letter = null
+  }
   g.vy = 0
   g.shield = 1.95
   g.fly = g.wind = g.air = g.buffer = g.boost = g.angle = 0
@@ -149,6 +154,10 @@ export function advance(g, key, emit = () => {}) {
     }
     return
   }
+  if (map.adventure?.special) {
+    beforeSpecial(g, key, emit)
+    if (g.phase !== 'ride') return
+  }
   g.clock += d
   const dispatch = map.adventure && !map.adventure.author
   if (map.adventure) {
@@ -206,6 +215,7 @@ export function advance(g, key, emit = () => {}) {
   let lastX = g.x,
     lastY = g.y
   g.x += g.v * d
+  if (map.adventure?.special) afterSpecial(g)
   const gap = map.hole(g.x)
   const slope = Math.atan2(map.height(g.x + 1.14) - map.height(g.x - 1.14), 2.28)
   const groundY = (map.height(g.x - 1.14) + map.height(g.x + 1.14)) * 0.5
@@ -259,6 +269,10 @@ export function advance(g, key, emit = () => {}) {
     g.falls++
     g.rescue = max(g.checkpoint, gap ? gap[0] - 10.5 : lastX - 17)
     if (map.hole(g.rescue)) g.rescue = map.hole(g.rescue)[0] - 8
+    if (map.adventure?.special === 'whale' && g.spout && g.x < 239) {
+      g.spout = 0
+      g.rescue = 183
+    }
     emit('splash')
     return
   }

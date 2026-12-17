@@ -104,7 +104,7 @@ function badge(g, type) {
     ring(g, pearl, 0, 0, 0, 1.12, 0.037, 54)
   } else ball(g, white, -0.354, 0.28, 0.245, 0.119, 0.078, 0.043).rotation.z = 0.71
 }
-function makeObject(kind) {
+export function makeObject(kind) {
   const g = new T.Group()
   switch (kind) {
     case 'spring':
@@ -340,7 +340,7 @@ function octopus(root) {
     legs.forEach((p, i) => (p.rotation.z = sin(i * 1.97 + t * 3.48) * 0.32))
   }
 }
-function guard(root, kind) {
+export function guard(root, kind) {
   const king = group(root),
     wings = []
   if (kind === 'gale') {

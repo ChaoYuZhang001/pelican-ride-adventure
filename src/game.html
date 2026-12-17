@@ -3,28 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="和鹈鹕邮差皮可骑行穿越六座海岛。送信、喷水、空翻，还能设计赛道、挑战全球排行榜和邀请好友开一局 2 至 4 人实时竞速。">
+<meta name="description" content="陪鹈鹕皮可自由骑行，和伙伴探索群岛、经营家园。参加城市接力、海岛派对、双人合作和实时竞速。">
 <meta name="theme-color" content="#4dc2f0">
-<title>鹈鹕骑行大冒险 · Pelican Ride Adventure 5.0</title>
+<title>鹈鹕骑行大冒险 · Pelican Ride Adventure 8.0</title>
 <link rel="icon" href="data:,">
 <style>/*game.css*/</style>
 </head>
 <body>
-<canvas id="view" aria-label="3D 横版骑行游戏"></canvas>
+<canvas id="view" aria-label="3D 骑行、送信与海岛探索"></canvas>
 <main id="home" hidden>
  <div class="logo" role="img" aria-label="鹈鹕骑行大冒险">
-   <div class="ribbon">PICO　/　5.0</div>
+   <div class="ribbon">PICO　/　8.0</div>
    <div class="text one" aria-hidden="true"><b>鹈</b><b>鹕</b><b>骑</b><b>行</b></div>
    <div class="text two" aria-hidden="true"><b>大</b><b>冒</b><b>险</b></div>
    <i class="shine a"></i><i class="shine b"></i><i class="shine c"></i>
  </div>
  <div class="entry">
-  <button class="cta" id="post"><i class="i-envelope-fill"></i><span>海岛邮路</span></button>
-  <div class="select duet"><button class="small" id="start"><i class="i-play-fill"></i><span>经典冒险</span></button><button id="wardrobe" class="small"><i class="i-palette-fill"></i>换装</button></div>
-  <div class="select duet"><button class="small" id="arena"><i class="i-people-fill"></i>多人竞速</button><button class="small" id="studio"><i class="i-pencil-square"></i>创作工坊</button></div><div class="select duet"><button id="daily" class="small"><i class="i-sunset-fill"></i>每日挑战</button><button id="rank" class="small"><i class="i-trophy-fill"></i>排行榜</button></div>
-
+  <button class="cta" id="explore"><i class="i-compass-fill"></i>自由探索</button>
+  <div class="select duet"><button class="small" id="post"><i class="i-envelope-fill"></i><span>海岛邮路</span></button><button id="cup" class="small"><i class="i-trophy-fill"></i>城市赛</button></div>
+  <div class="select duet"><button class="small" id="party"><i class="i-controller"></i>海岛派对</button><button class="small" id="story"><i class="i-stars"></i>特别关卡</button></div>
+  <div class="select duet"><button class="small" id="rank"><i class="i-globe2"></i>排行榜</button><button id="more" class="small"><i class="i-grid-fill"></i>更多玩法</button></div>
  </div>
 </main>
+<div id="harbor" hidden>
+ <div class="place8"><b id="where8"></b><span id="cash8"></span><div><i id="energy8"></i></div></div>
+ <div class="quick8"><button class="round" data-port="turn" aria-label="切换视角"><i class="i-arrow-repeat"></i></button><button class="round" data-port="home" aria-label="主菜单"><i class="i-house-fill"></i></button></div>
+ <button id="at8" data-port="map" aria-label="打开群岛地图"><i id="mini8" class="i-arrow-up"></i><b>地图</b></button>
+ <div id="target8"><i id="arrow8" class="i-arrow-up"></i><span id="goal8"></span></div>
+ <button id="interact8" class="small" data-port="stop" hidden></button>
+ <div class="rideKeys">W S 前进 / 后退　 A D 转向　空格 跳跃　Shift 冲刺　Q 视角　Tab 地图</div>
+ <div class="pad8 portL"><button data-dir="left" aria-label="左转"><i class="i-arrow-left"></i></button><button data-dir="right" aria-label="右转"><i class="i-arrow-right"></i></button></div>
+ <div class="pad8 portR"><button data-dir="dash" aria-label="加速"><i class="i-lightning-charge-fill"></i></button><button data-dir="jump">跳</button><button data-dir="down">退</button><button data-dir="up">骑</button></div>
+</div>
+<div id="film8" hidden><div><b id="filmText"></b><span id="filmTime"></span><i id="filmBar"></i></div><button id="holdFilm" class="round" aria-label="暂停或继续"><i class="i-pause-fill"></i></button><button id="stopFilm" class="round" aria-label="退出回放"><i class="i-x-lg"></i></button></div>
+<div id="games8" hidden>
+ <div id="score8"><b id="partyTime"></b><strong id="gameTitle8"></strong><span id="skillStatus"></span></div>
+ <div id="players8"></div>
+ <button id="stop8" class="round" aria-label="暂停或离开派对"><i class="i-pause-fill"></i></button>
+ <div id="partyAlert" hidden></div>
+ <div id="hints8"></div>
+ <div class="pair8"><div class="stick8"><b></b></div><button class="fire8">冲刺</button></div>
+ <div class="pair8 second"><div class="stick8"><b></b></div><button class="fire8">冲刺</button></div>
+</div>
 <button id="profile" hidden aria-label="我的骑手名片"></button>
 <div id="hud" hidden>
  <div id="rivals"></div><div id="raceClock" hidden></div><div id="positions" hidden></div><div id="cargo" hidden></div><button id="spray" data-control="spray" aria-label="喷水" hidden><i class="i-droplet-fill"></i><span></span></button><div id="vs" hidden></div><div id="specter" hidden></div>

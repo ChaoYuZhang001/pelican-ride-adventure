@@ -530,8 +530,9 @@ export function createMenus({ panel, start, back, game, mode, paint }) {
             'personal',
             '撤下公开记录？',
             'PRIVACY',
-            note('将从云端删除此骑手的昵称、成绩、工坊作品和公开回放。保留本机游戏进度。') +
-              select(btn('personal', '取消', 'x-lg'), btn('erase', '确认撤下', 'check-lg')),
+            note(
+              '将从云端删除此骑手的昵称、成绩、城市赛记录、参与的整队接力、工坊作品和公开回放。保留本机游戏进度。',
+            ) + select(btn('personal', '取消', 'x-lg'), btn('erase', '确认撤下', 'check-lg')),
           )
         case 'personal':
           return openProfile()

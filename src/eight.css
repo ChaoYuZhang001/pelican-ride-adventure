@@ -1,0 +1,930 @@
+#cup i {
+  color: #e36f0f;
+}
+#party i {
+  color: #e94949;
+}
+#story i {
+  color: #8c4bcd;
+}
+#explore i {
+  font-size: 1.18em;
+  margin-right: 0.34em;
+}
+#harbor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#harbor button {
+  pointer-events: auto;
+}
+.place8,
+.quick8,
+#at8,
+#target8,
+#interact8,
+.rideKeys,
+.pad8 {
+  position: absolute;
+}
+.place8,
+.rideKeys,
+#target8 {
+  color: white;
+  box-shadow: 0 3px #13335331;
+  background: #0e3557e8;
+  text-align: center;
+}
+.place8 {
+  left: var(--left);
+  top: var(--top);
+  padding: 11px 17px 14px;
+  border-radius: 21px;
+  min-width: 152px;
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.place8 b {
+  font-size: 21px;
+  color: #ffde5b;
+}
+.place8 span {
+  font-size: 14px;
+}
+.place8 div {
+  margin-top: 3px;
+  height: 6px;
+  background: #061b45;
+  border-radius: 6px;
+  overflow: hidden;
+}
+#energy8 {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ffdc46;
+  transform-origin: 0 0;
+}
+.quick8 {
+  top: var(--top);
+  right: var(--right);
+  display: flex;
+  gap: 12px;
+}
+#at8 {
+  width: 116px;
+  aspect-ratio: 1;
+  right: var(--right);
+  top: calc(var(--top) + 69px);
+  background:
+    radial-gradient(circle at 37% 65%, #77c05e 34%, transparent 35%),
+    radial-gradient(circle at 38% 14%, #ffdd81 12%, transparent 13%),
+    radial-gradient(circle at 85% 65%, #ffc36a 12%, transparent 13%), #1c95c1;
+  border: 4px solid white;
+  box-shadow: 0 4px #184066;
+  border-radius: 27%;
+  font-size: 13px;
+}
+#mini8 {
+  position: absolute;
+  font-size: 18px;
+  width: 23px;
+  height: 23px;
+  margin: -11.5px 0 0 -11.5px;
+  border-radius: 50%;
+  color: white;
+  background: #ec4130;
+  border: 2px solid #fff;
+}
+#at8 b {
+  position: absolute;
+  bottom: -12px;
+  padding: 3px 9px;
+  border-radius: 15px;
+  background: #17385b;
+  color: white;
+}
+#target8 {
+  top: var(--top);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 50px;
+  padding: 8px 17px;
+  white-space: nowrap;
+}
+#arrow8 {
+  background: #ffce31;
+  color: #103252;
+  padding: 5px;
+  border-radius: 50%;
+}
+#interact8,
+.rideKeys {
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  border-radius: 80px;
+}
+#interact8 {
+  bottom: calc(var(--bottom) + 62px);
+  background: #ffcf32;
+  font-size: 20px;
+  padding: 0.56em 1.25em;
+  box-shadow: 0 4px #123457;
+}
+.rideKeys {
+  bottom: var(--bottom);
+  font-size: 14px;
+  padding: 7px 20px;
+}
+.pad8 {
+  bottom: var(--bottom);
+  display: none;
+  gap: 10px;
+}
+.touch .pad8 {
+  display: flex;
+}
+.touch .rideKeys {
+  display: none;
+}
+.portL {
+  left: var(--left);
+}
+.pad8 button {
+  width: clamp(48px, 8vmax, 82px);
+  aspect-ratio: 1;
+  background: #143854bf;
+  color: white;
+  border: 2px solid white;
+  font-size: 23px;
+  box-shadow: 0 4px #092d58;
+}
+.portR {
+  right: var(--right);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  width: calc(2 * clamp(48px, 8vmax, 82px) + 12px);
+}
+.portR button:last-child {
+  background: #ffbf1a;
+  color: #153150;
+}
+.optGrid,
+.plotGrid,
+.badges8 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 12px auto;
+}
+.tile8,
+.shopRow {
+  padding: 12px 14px;
+  font-size: 17px;
+  background: #fff;
+  border: 2px solid #d3e6e3;
+  box-shadow: 0 2px #c8dadf;
+  border-radius: 17px;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 11px;
+  line-height: 1.38;
+  min-height: 60px;
+}
+.tile8 i,
+.shopRow i {
+  color: #087f96;
+  font-size: 1.35em;
+}
+.tile8:nth-child(4n + 2) i,
+.tile8:nth-child(4n + 3) i {
+  color: #e36132;
+}
+.tile8 small {
+  display: block;
+  font: 600 13px/1.5 var(--body);
+  color: #426677;
+}
+.tile8.picked,
+.plot.chosen,
+.shopRow.chosen {
+  background: #fff1a5;
+  border-color: #e5a230;
+  box-shadow: 0 2px #c9762a;
+}
+.tile8:disabled:not(.picked) {
+  opacity: 0.57;
+}
+#card:is(
+  [data-screen='portBuild'],
+  [data-screen='portAlbum'],
+  [data-screen='more'],
+  [data-screen='portMap'],
+  [data-screen='portMenu'],
+  [data-screen='story'],
+  [data-screen='party'],
+  [data-screen='cup']
+) {
+  width: min(610px, 100%);
+  padding: 24px;
+}
+.plotGrid,
+.badges8 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.plot,
+.badges8 span {
+  font-size: 14px;
+  border-radius: 14px;
+  background: #d7eef0;
+  padding: 11px 2px;
+  border: 2px solid transparent;
+}
+.plot b {
+  background: #184968;
+  padding: 3px 7px;
+  border-radius: 30px;
+  color: white;
+}
+.harStat,
+.guide8 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-around;
+  background: #dbefef;
+  border-radius: 16px;
+  padding: 12px;
+  font-size: 15px;
+  margin: 13px auto;
+}
+.harStat i {
+  color: #dc6c21;
+  margin-right: 5px;
+}
+.shop8 {
+  display: grid;
+  gap: 10px;
+  margin: 17px auto;
+}
+.shopRow strong {
+  margin-left: auto;
+}
+.badges8 b {
+  display: block;
+  color: #047866;
+  font-size: 18px;
+}
+.album8 .tile8 {
+  padding: 7px 12px;
+  min-height: 52px;
+}
+.seaMap {
+  height: clamp(290px, 48vh, 456px);
+  border-radius: 24px;
+  background: linear-gradient(150deg, #7ce5d7, #21a7d6);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: inset 0 2px 6px #13657d54;
+}
+.seaMap em,
+.jetty,
+.pin8,
+.dot8 {
+  position: absolute;
+  translate: -50% -50%;
+}
+.seaMap em {
+  width: 63%;
+  height: 66%;
+  left: 37%;
+  top: 66%;
+  background: #a7da6d;
+  box-shadow:
+    0 0 0 5px #ffde97,
+    0 0 0 9px #fff4;
+  border-radius: 47% 53% 39% 64%;
+  z-index: -1;
+}
+.seaMap em:nth-child(2) {
+  top: 13%;
+  width: 24%;
+  height: 18%;
+}
+.seaMap em:nth-child(3) {
+  left: 87%;
+  width: 21%;
+  height: 23%;
+}
+.jetty {
+  left: 73%;
+  top: 66%;
+  width: 12%;
+  height: 3%;
+  background: #cb8240;
+  z-index: -2;
+}
+.jetty.north {
+  left: 37%;
+  top: 28%;
+  height: 17%;
+  width: 3%;
+}
+.pin8 {
+  flex-direction: column;
+  background: transparent;
+  gap: 3px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.pin8 b {
+  padding: 3px 7px;
+  background: #164160;
+  color: white;
+  border-radius: 18px;
+}
+.pin8 i {
+  color: #d65728;
+  font-size: 19px;
+  padding: 6px;
+  border: 2px solid #154065;
+  border-radius: 50%;
+  background: #fff5cd;
+}
+.dot8 {
+  background: #ff3637;
+  width: 15px;
+  height: 15px;
+  box-shadow: 0 0 0 5px #ff423a69;
+  border: 2px solid white;
+  border-radius: 50%;
+  pointer-events: none;
+}
+@media (max-width: 640px), (max-height: 540px) {
+  .tile8,
+  .shopRow {
+    font-size: 14px;
+    padding: 8px;
+    gap: 6px;
+    min-height: 48px;
+    border-radius: 13px;
+  }
+  .tile8 small {
+    font-size: 11px;
+  }
+  #card:is(
+    [data-screen='portBuild'],
+    [data-screen='portAlbum'],
+    [data-screen='more'],
+    [data-screen='portMap'],
+    [data-screen='portMenu'],
+    [data-screen='story'],
+    [data-screen='party'],
+    [data-screen='cup']
+  ) {
+    padding: 15px 12px;
+  }
+  .optGrid,
+  .plotGrid,
+  .badges8 {
+    gap: 6px;
+  }
+  .plot,
+  .badges8 span {
+    font-size: 12px;
+    padding: 8px 2px;
+  }
+  .place8 {
+    padding: 6px 11px 10px;
+    min-width: 112px;
+    border-radius: 15px;
+  }
+  .place8 b {
+    font-size: 15px;
+  }
+  .place8 span {
+    font-size: 11px;
+  }
+  .quick8 .round {
+    height: 35px;
+    font-size: 16px;
+  }
+  .quick8 {
+    gap: 8px;
+  }
+  #at8 {
+    width: 69px;
+    top: calc(var(--top) + 45px);
+    font-size: 11px;
+    border: 2px solid white;
+  }
+  #mini8 {
+    font-size: 13px;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+  }
+  #target8 {
+    font-size: 13px;
+    padding: 4px 10px;
+    gap: 4px;
+  }
+  #interact8 {
+    font-size: 15px;
+    padding: 0.62em 0.84em;
+    bottom: var(--bottom);
+  }
+  .pin8 {
+    font-size: 10px;
+  }
+  .pin8 b {
+    padding: 3px 4px;
+  }
+  .pin8 i {
+    font-size: 15px;
+    padding: 4px;
+  }
+  .rideKeys {
+    display: none;
+  }
+  .album8 .tile8 {
+    padding: 7px;
+  }
+}
+@media (max-width: 580px) {
+  #target8 {
+    top: calc(var(--top) + 75px);
+    left: var(--left);
+    transform: none;
+  }
+  #interact8 {
+    bottom: calc(var(--bottom) + 165px);
+  }
+  .seaMap {
+    height: clamp(345px, 56vh, 414px);
+  }
+  .pin8 i {
+    font-size: 12px;
+  }
+}
+@media (max-height: 460px) and (min-width: 620px) {
+  #card[data-screen='more'] .optGrid,
+  #card[data-screen='portBuild'] .optGrid,
+  #card[data-screen='portAlbum'] .optGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #card:is(
+      [data-screen='portBuild'],
+      [data-screen='portAlbum'],
+      [data-screen='more'],
+      [data-screen='portMap'],
+      [data-screen='portMenu'],
+      [data-screen='story'],
+      [data-screen='party'],
+      [data-screen='cup']
+    )
+    h2 {
+    font-size: 20px;
+    margin-bottom: 3px;
+  }
+}
+
+.ribbon8,
+.cupLead,
+.cupRow,
+.cTabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ribbon8,
+.cupLead {
+  justify-content: space-between;
+  font-size: 15px;
+  margin: 12px 0;
+}
+.ribbon8 {
+  color: white;
+  background: linear-gradient(115deg, #153d6a, #118497);
+  padding: 12px 16px;
+  border-radius: 15px;
+}
+.ribbon8 b {
+  color: #ffe269;
+}
+.ribbon8 i {
+  margin-right: 8px;
+}
+.cTabs {
+  background: #d5e8ed;
+  border-radius: 16px;
+  padding: 4px;
+  margin: 10px 0;
+  gap: 2px;
+}
+.cTabs button {
+  flex: 1;
+  box-shadow: none;
+  font-size: 15px;
+  padding: 8px 2px;
+  background: transparent;
+  border-radius: 13px;
+}
+.cTabs button.cur {
+  background: white;
+  box-shadow: 0 2px 5px #24779436;
+  color: #077887;
+}
+.cupList {
+  margin: 12px auto;
+  display: grid;
+  gap: 8px;
+}
+.cupRow {
+  padding: 9px 12px;
+  border-radius: 15px;
+  background: white;
+  border: 2px solid #dfebeb;
+  font-size: 16px;
+}
+.cupRow span {
+  flex: 1;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.cupRow em {
+  min-width: 30px;
+  color: #097d8b;
+  font-style: normal;
+}
+.cupRow em i {
+  font-size: 23px;
+}
+.cupRow small,
+.cupLead small {
+  display: block;
+  font: 700 13px var(--body);
+  color: #54768a;
+}
+.cupRow .soft {
+  font-size: 14px;
+  min-height: 36px;
+  padding: 6px 10px;
+}
+.cupRow .hot {
+  background: #ffd344;
+  box-shadow: 0 2px #d3932d;
+}
+.cupRow.me {
+  border-color: #f6b43b;
+  background: #fff7c9;
+}
+.cupRules {
+  font: 600 15px/1.7 var(--body);
+  text-align: left;
+}
+.cupRules b {
+  display: block;
+  color: #00808c;
+  margin-top: 9px;
+  font-family: inherit;
+}
+@media (max-width: 520px) {
+  #card[data-screen='cup'] {
+    padding: 17px 12px;
+  }
+  .cTabs button,
+  .ribbon8,
+  .cupLead {
+    font-size: 13px;
+  }
+  .cupRow {
+    font-size: 14px;
+    gap: 5px;
+    padding: 9px 6px;
+  }
+  .cupRow em {
+    min-width: 18px;
+  }
+  .cupRow em i {
+    font-size: 17px;
+  }
+  .cupRow .soft {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  .cupRow small,
+  .cupLead small {
+    font-size: 11px;
+  }
+}
+
+.partyChoice {
+  display: grid;
+  gap: 8px;
+  margin-top: 13px;
+}
+.partyChoice small {
+  display: inline-block;
+  margin-left: 14px;
+}
+.playRule {
+  color: #11465c;
+  font: 700 15px/1.55 var(--body);
+  margin: 14px auto 18px;
+  background: #dff3f5;
+  border-radius: 18px;
+  padding: 12px;
+}
+#partyKey {
+  min-width: 0;
+  flex: 1;
+  padding: 10px 15px;
+  border-radius: 15px;
+  border: 2px solid #9ec3ce;
+  font: 800 16px var(--body);
+  color: #0d344e;
+  text-transform: uppercase;
+}
+#games8 {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  touch-action: none;
+}
+#games8 button,
+.stick8 {
+  pointer-events: auto;
+  touch-action: none;
+}
+#stop8 {
+  position: absolute;
+  top: var(--top);
+  right: var(--right);
+}
+#score8,
+#players8,
+#hints8,
+#partyAlert {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+#score8,
+#hints8 {
+  background: #0e3557ed;
+  color: white;
+  padding: 9px 20px;
+  border-radius: 25px;
+  box-shadow: 0 3px #0c26395c;
+}
+#score8 {
+  top: var(--top);
+  font-size: 19px;
+}
+#score8 b,
+#score8 span {
+  color: #ffde51;
+}
+#score8 span {
+  font-size: 14px;
+}
+#players8 {
+  top: calc(var(--top) + 52px);
+  gap: 6px;
+}
+#players8 span {
+  background: var(--team);
+  color: white;
+  padding: 4px 11px;
+  border-radius: 16px;
+  box-shadow: 0 3px #0c26395c;
+  border: 2px solid white;
+  font-size: 15px;
+}
+#hints8 {
+  bottom: var(--bottom);
+  font-size: 15px;
+}
+#partyAlert {
+  top: 37%;
+  padding: 8px 27px;
+  line-height: 1.37;
+  background: #ffd64a;
+  border: 4px solid #17354e;
+  border-radius: 40px;
+  font-size: clamp(21px, 3vw, 46px);
+  box-shadow: 0 5px #17354e;
+}
+.pair8,
+.touch #hints8 {
+  display: none;
+}
+.touch .pair8:not(.second),
+.touch .two .pair8.second {
+  display: flex;
+}
+.pair8 {
+  position: absolute;
+  bottom: var(--bottom);
+  left: var(--left);
+  right: var(--right);
+  justify-content: space-between;
+  align-items: center;
+}
+.two .pair8:not(.second) {
+  right: 52%;
+}
+.two .pair8.second {
+  left: 52%;
+}
+.stick8,
+.fire8 {
+  width: clamp(93px, 16vmax, 164px);
+  aspect-ratio: 1;
+  border: 3px solid #fffe;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #122d5685;
+  box-shadow: 0 4px #142f538a;
+}
+.stick8 b {
+  width: 42%;
+  aspect-ratio: 1;
+  background: #fffe;
+  border-radius: 50%;
+  box-shadow: 0 3px #142f538a;
+}
+.fire8 {
+  width: clamp(60px, 10.8vmax, 104px);
+  background: #ffca27;
+  font-size: 19px;
+}
+.two .stick8 {
+  width: clamp(76px, 20vw, 127px);
+}
+.two .fire8 {
+  width: clamp(50px, 15vw, 87px);
+  font-size: 16px;
+}
+@media (max-width: 650px), (max-height: 510px) {
+  #score8 {
+    font-size: 15px;
+    gap: 9px;
+    padding: 6px 11px;
+  }
+  #score8 span {
+    font-size: 11px;
+  }
+  #players8 {
+    top: calc(var(--top) + 37px);
+    gap: 3px;
+  }
+  #players8 span {
+    font-size: 11px;
+    max-width: 22vw;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    padding: 4px 7px;
+    border-width: 1px;
+  }
+  #card[data-screen='party'] {
+    padding: 18px 12px;
+  }
+  .partyChoice small {
+    margin-left: 6px;
+    font-size: 12px;
+  }
+  .playRule {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .roomJoin .small {
+    white-space: nowrap;
+  }
+}
+@media (max-height: 500px) and (min-width: 620px) {
+  #players8 {
+    left: var(--left);
+    top: var(--top);
+    translate: 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+#film8 {
+  position: absolute;
+  bottom: var(--bottom);
+  left: var(--left);
+  right: var(--right);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#film8 > div {
+  margin-right: auto;
+  position: relative;
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  color: white;
+  background: #0d3656dd;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 9px 17px;
+  font-size: 15px;
+}
+#film8 b {
+  color: #ffe393;
+}
+#filmBar {
+  width: 100%;
+  height: 4px;
+  background: #ffc933;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform-origin: left;
+}
+.replay8 {
+  font-size: 14px;
+  color: #065876;
+  background: #def2f2;
+  border-radius: 26px;
+  padding: 7px 19px;
+  margin: 12px auto 0;
+}
+#card[data-screen='result'] > .replay8 {
+  grid-column: 1/-1;
+}
+
+.bigTouch.touch [data-control],
+.bigTouch.touch .pad8 button {
+  font-size: 1.2em;
+}
+.bigTouch.touch .pad8 button {
+  width: clamp(59px, 9.7vmax, 96px);
+}
+.bigTouch.touch .portR {
+  width: calc(2 * clamp(59px, 9.7vmax, 96px) + 10px);
+}
+.bigTouch.touch #interact8 {
+  bottom: calc(var(--bottom) + 115px);
+}
+.bigTouch.touch #hud [data-control] {
+  scale: 1.08;
+}
+@media (max-width: 500px) {
+  .bigTouch.touch .pad8 button {
+    width: clamp(53px, 16vw, 69px);
+  }
+  .bigTouch.touch .portR {
+    width: calc(2 * clamp(53px, 16vw, 69px) + 10px);
+  }
+  .bigTouch.touch #interact8 {
+    bottom: calc(var(--bottom) + 159px);
+  }
+  #card[data-screen='prefs'] .shopRow {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 460px) {
+  .pin8 {
+    font-size: 10px;
+    gap: 1px;
+  }
+  .pin8 b {
+    padding: 2px 3px;
+  }
+  .pin8 i {
+    padding: 3px;
+  }
+  .seaMap {
+    min-height: 414px;
+  }
+}
+#card[data-screen='portMap'] .select .small {
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  #card[data-screen='portMap'] .select .small {
+    font-size: 13px;
+  }
+}

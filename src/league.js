@@ -98,6 +98,12 @@ export async function api(endpoint, payload, ms = 11000) {
 export function problem(e) {
   return (
     {
+      newweek: '新一周已开始，请刷新城市赛。',
+      cityLock: '本赛季已经选好城市，请切回原来的城市。',
+      reserve: '周末只能由入选骑手更新本棒。',
+      batonGone: '接力已结束或链接已失效。',
+      already: '每位好友只能参加一棒。',
+      occupied: '这棒已由其他好友接走，请刷新接力进度。',
       removed: '作品已撤下或链接已失效。',
       capacity: '最多公开 12 件作品。请先在我的作品里撤下一件。',
       route: '赛道信息不完整，请先检查赛段。',

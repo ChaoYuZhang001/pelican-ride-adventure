@@ -50,6 +50,8 @@ import {
   cream,
   randomSeed,
 } from './geometry.js'
+import { taleScene } from './tales.js'
+import { accessories } from './companions.js'
 import { rider } from './rider.js'
 import { buildTrack } from './track.js'
 import { actors } from './actors.js'
@@ -81,6 +83,9 @@ export function makeView() {
   const hemi = new T.HemisphereLight(0xe0f4ff, 0xf2dace, 1.56)
   scene.add(sun, sun.target, rim, hemi)
   const bird = rider(scene)
+  const wardrobe = accessories(bird.rig)
+  let dress = {},
+    steady = false
   let ghost
   const peloton = []
   function createGhost(team = -1) {
@@ -130,7 +135,8 @@ export function makeView() {
     shadow.rotation.x = -PI / 2
     contacts.push(shadow)
   }
-  let world,
+  let specialScene,
+    world,
     terrain,
     props,
     land,
@@ -186,6 +192,7 @@ export function makeView() {
     baseFog = scene.fog.density
     terrain = buildTrack(world, map, home)
     props = home ? null : actors(world, map)
+    specialScene = map.adventure?.special ? taleScene(world, map.adventure.special) : null
     sun.color.setHex([0xfff0df, 0xffe5da, 0xe4fff5, 0xebeaff, 0xffd9df, 0xfff0d5][map.index])
     sun.intensity = map.index >= 3 ? 1.55 : 2.11
     hemi.color.setHex(map.index >= 3 ? 0xc0d5ff : 0xe0f4ff)
@@ -199,7 +206,7 @@ export function makeView() {
     if (type === 'splash') shake = 0.17
     fx.trigger(type, current, o)
   }
-  function draw(dt) {
+  function draw(dt, film = null) {
     const g = current
     if (home) {
       menuT += dt
@@ -216,6 +223,12 @@ export function makeView() {
     const lift = home ? 0 : Math.max(0, y - g.map.height(g.x))
     bird.update(t, home ? d : g.roll, home ? 0 : g.fly, speed)
     bird.express(g)
+    wardrobe.show(
+      g?.map.adventure?.special === 'tandem' ? { pet: 0 } : dress,
+      t,
+      g?.boost ? 1 : 0,
+      !!g?.cargo,
+    )
     const turn = g?.twirl > 0 ? 1 - g.twirl / 0.52 : 0
     const flip = turn * turn * (3 - 2 * turn) * TAU
     rig.position.y = y + 2.1 * (1 - cos(flip))
@@ -244,7 +257,7 @@ export function makeView() {
       zoom = approach(zoom, rush, dt * 2.5)
       energy = approach(energy, clamp(lift * 0.22, 0, 1), dt * 1.48)
       const victory = finish ? clamp(g.eventTime / 1.83, 0, 1) : 0
-      const spin = victory * victory * (3 - 2 * victory)
+      const spin = steady ? 0 : victory * victory * (3 - 2 * victory)
       const factor = clamp((1.38 - cam.aspect) * 0.75, 0, 1)
       let width = Math.min(46, 27 + Math.max(0, cam.aspect - 1.53) * 8) - factor * 9.25
       r = Math.max(22.9, width / (cam.aspect * 0.612)) * (1 + zoom * 0.094 + energy * 0.037)
@@ -260,8 +273,39 @@ export function makeView() {
       )
       if (last) targetY = last + (targetY - last) * (1 - Math.exp(-dt * 5.6))
       last = targetY
-      targetY += 0.53 * shake * cos(t * 103)
-      targetX += shake * sin(t * 72)
+      targetY += steady ? 0 : 0.53 * shake * cos(t * 103)
+      targetX += steady ? 0 : shake * sin(t * 72)
+    }
+    if (g?.map.adventure?.special === 'whale' && !finish && g.x > 138 && g.x < 236) {
+      const k = Math.max(0, Math.min(1, (g.x - 138) / 17, (236 - g.x) / 18))
+      const v = clamp((g.x - 184) / 22, 0, 1)
+      r += k * 5.2
+      targetY -= k * (2.21 - 3.13 * v)
+      elevation -= k * 0.09
+    }
+    if (film && !finish) {
+      const u = film.t,
+        wide = narrow ? Math.max(1, 0.95 / cam.aspect) : 1
+      if (film.cut === 0) {
+        r = (12.8 + 4.4 * u) * wide
+        az = 0.62 - 0.49 * u
+        targetY = 2.18 + y * 0.83
+        targetX = 0.8 + 1.08 * u
+        elevation = 0.092 + 0.112 * u
+      }
+      if (film.cut === 1) {
+        r *= 0.88
+        az = -0.34 + u * 0.43
+        targetX *= 0.66
+        targetY += 0.3
+        elevation += 0.055
+      }
+      if (film.cut === 2) {
+        r = (19 - 4 * u) * wide
+        targetY = 2.78 + y * 0.78
+        targetX = 1.9
+        az = 0.43 + 0.24 * u
+      }
     }
     const reach = r * cos(elevation)
     cam.position.set(targetX + reach * sin(az), targetY + r * sin(elevation), reach * cos(az))
@@ -271,6 +315,7 @@ export function makeView() {
     land(t, d, cam)
     terrain(d)
     if (props) props(g, t)
+    if (specialScene) specialScene(g, t)
     fx.tick(dt, t, d, g)
     if (g?.duel && ghost) {
       const opponent = g.duel.game
@@ -324,7 +369,21 @@ export function makeView() {
     render.shadowMap.enabled = scale > 0.58
     size()
   }
-  return { setup, event, draw, tune, paint: bird.setColor, info: render.info }
+  return {
+    setup,
+    event,
+    draw,
+    tune,
+    render,
+    steady: (s) => {
+      steady = s
+    },
+    dress: (s) => {
+      dress = s
+    },
+    paint: bird.setColor,
+    info: render.info,
+  }
 }
 function effects(scene) {
   const count = 160,

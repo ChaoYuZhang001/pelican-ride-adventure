@@ -40,6 +40,12 @@ export function music() {
   }
   function play(kind, g) {
     switch (kind) {
+      case 'bell':
+        riff([90, 90], 0.132, 0.27, 0.41)
+        break
+      case 'send':
+        riff([71, 78, 82], 0.04, 0.18, 0.31)
+        break
       case 'fish':
         note(76 + [0, 4, 7, 9, 12][(g.chain - 1) % 5], 0, 0.19, 0.12)
         break
@@ -141,5 +147,11 @@ export function music() {
     enabled = on
     if (out) out.gain.setTargetAtTime(on ? 0.38 : 0, ctx.currentTime, 0.01)
   }
-  return { set, unlock, play, tick }
+  function tap() {
+    if (!ctx || !out || !enabled || !ctx.createMediaStreamDestination) return null
+    const tap = ctx.createMediaStreamDestination()
+    out.connect(tap)
+    return { stream: tap.stream, disconnect: () => out.disconnect(tap) }
+  }
+  return { set, unlock, play, tick, tap }
 }

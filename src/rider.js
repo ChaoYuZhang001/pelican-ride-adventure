@@ -42,7 +42,7 @@ import {
   chrome,
   brass,
   rubber,
-  red,
+  red as enamel,
   wine,
   leather,
   amber,
@@ -51,6 +51,7 @@ import {
 } from './geometry.js'
 export function rider(parent) {
   // 自行车沿 X 轴向前，曲柄与轮子的转轴均平行于 Z 轴。
+  const red = enamel.clone()
   const rig = group(parent),
     frame = group(rig),
     wheels = [],
@@ -482,7 +483,8 @@ export function rider(parent) {
     ball(plume, gold, -0.071 * j, 0.111 * j, 0, 0.238, 0.089, 0.066).rotation.z = -0.23 - j * 0.2
   const bag = group(torso, -0.966, 2.781, 0)
   box(bag, 0x844233, 0, 0, 0, 0.47, 0.796, 1.12, 0.114)
-  box(bag, 0xd78a37, -0.172, 0.128, 0, 0.245, 0.52, 1.16, 0.073)
+  const flap = mat(0xd78a37, 0.5)
+  box(bag, flap, -0.172, 0.128, 0, 0.245, 0.52, 1.16, 0.073)
   for (const s of sides) {
     box(bag, 0xffc455, -0.08, -0.016, 0.556 * s, 0.39, 0.698, 0.083, 0.04)
     box(bag, cream, -0.063, 0.082, 0.614 * s, 0.279, 0.187, 0.041, 0.012)
@@ -500,6 +502,7 @@ export function rider(parent) {
     throat.rotation.z += load * 0.008
     cap.rotation.z = 0.148 + 0.024 * Math.sin((g?.time || 0) * 6.4) + (g?.phase === 'fall' ? 0.24 : 0)
     cap.position.y = 0.449 + (g?.phase === 'fall' ? 0.15 : 0)
+    flap.color.setHex([0xd78a37, 0xba6d32, 0x36adce, 0xff7721][g?.pack || 0])
     bag.visible = !!load
     plume.visible = !!g?.options?.goldHat
     badge.visible = !!g?.options?.logRank && g.options.logRank >= 3

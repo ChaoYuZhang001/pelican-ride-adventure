@@ -1,7 +1,7 @@
 {
   "name": "pelican-ride-adventure",
-  "version": "5.0.0",
-  "description": "鹈鹕骑行大冒险 • A Chinese-language 2.5D cycling adventure for WebGL",
+  "version": "8.0.0",
+  "description": "鹈鹕骑行大冒险 • 3D island exploration, cycling adventures, city relays and online party games in WebGL",
   "private": true,
   "type": "module",
   "scripts": {

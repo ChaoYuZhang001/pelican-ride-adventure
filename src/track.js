@@ -244,6 +244,10 @@ export function buildTrack(scene, map, menu) {
       else chunks.push(place(root, steady.clone(), x))
     }
   }
+  if (map.adventure?.special === 'whale') {
+    span(a, 160)
+    a = 199
+  }
   for (let [l, r] of map.gaps) {
     span(a, l)
     let p = group(root, l, 0, 0)

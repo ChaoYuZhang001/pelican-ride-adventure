@@ -1,4 +1,6 @@
+import { cupWriter, getCup, getBaton } from './cup.js'
 import { verify, valid, version, trackInfo } from '../src/replay.js'
+export { PartyRoom } from './party.js'
 export { RaceRoom } from './room.js'
 import { roomPattern } from './room.js'
 import { readCourses, submitCourse } from './studio.js'
@@ -152,6 +154,8 @@ async function handle(req, env, url) {
   if (limiter && !(await limiter.limit({ key: req.headers.get('CF-Connecting-IP') || 'test' })).success)
     fail(429, 'slow_down')
   if (method === 'GET') {
+    if (path === '/v2/cup') return getCup(db, q)
+    if (path === '/v2/baton') return getBaton(db, q.get('code'))
     if (path === '/v2/courses') return readCourses(db, q)
     if (path === '/v2/board') return rankings(db, q)
     const id = q.get('id')
@@ -187,11 +191,13 @@ async function handle(req, env, url) {
   if (method === 'POST') {
     const id = await identity(req)
     const data = await body(req)
+    if (path === '/v2/cup') return cupWriter(db, id, data, cleanName)
     if (path === '/v2/course') return submitCourse(db, id, data, cleanName)
     if (path === '/v2/submit') return submit(db, id, data)
     if (path === '/v2/delete' && data.id === id) {
       await db.batch(
         [
+          'DELETE FROM batons WHERE code IN (SELECT code FROM batons WHERE rider=?)',
           'DELETE FROM best WHERE rider=?',
           'DELETE FROM totals WHERE rider=?',
           'DELETE FROM riders WHERE id=?',
@@ -220,7 +226,7 @@ export default {
     )
       return new Response('Unavailable', { status: 403 })
     const url = new URL(req.url)
-    if (url.pathname === '/v2/room' && req.method === 'GET') {
+    if (['/v2/room', '/v2/party'].includes(url.pathname) && req.method === 'GET') {
       const code = url.searchParams.get('code')
       if (!roomPattern.test(code) || req.headers.get('upgrade')?.toLowerCase() !== 'websocket')
         return new Response('Invalid room', { status: 400 })
@@ -229,8 +235,10 @@ export default {
         !(await env.POSTS.limit({ key: 'room:' + req.headers.get('CF-Connecting-IP') })).success
       )
         return new Response('Busy', { status: 429 })
-      const object = env.ROOMS.idFromName('v5/' + code)
-      return env.ROOMS.get(object).fetch(req)
+      const party = url.pathname === '/v2/party',
+        rooms = party ? env.PARTIES : env.ROOMS
+      const object = rooms.idFromName((party ? 'party8/' : 'v5/') + code)
+      return rooms.get(object).fetch(req)
     }
     const headers = {
       'Access-Control-Allow-Origin': origin || site,

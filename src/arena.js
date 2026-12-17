@@ -6,10 +6,10 @@ import { copy, alertText } from './menus.js'
 const $ = (id) => document.getElementById(id)
 const btn = (k, ...a) => command('mp-' + k, ...a)
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const randomRoom = () =>
+export const randomRoom = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => alphabet[x % 32]).join('')
-const validRoom = (s) => /^[A-HJ-NP-Z2-9]{6}$/.test(s)
-const labels = {
+export const validRoom = (s) => /^[A-HJ-NP-Z2-9]{6}$/.test(s)
+export const labels = {
   full: '房间已满，最多四人',
   running: '这场比赛已经出发',
   missing: '房间已关闭或房间码有误',

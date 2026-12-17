@@ -6,7 +6,8 @@ const css = (
   read('src/icons.css') +
   read('src/game.css') +
   read('src/league.css') +
-  read('src/islands.css')
+  read('src/islands.css') +
+  read('src/eight.css')
 ).replaceAll(
   /asset\(([^)]+)\)/g,
   (_, file) =>

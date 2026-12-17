@@ -1,3 +1,10 @@
+import { prefs, settings } from './settings.js'
+import { cinema } from './cinema.js'
+import { games } from './party.js'
+import { competition } from './cup.js'
+import { tales, boxAt } from './special.js'
+import { expedition, harbor, reward, buttons } from './port.js'
+import { command, row, note } from './postoffice.js'
 import { multiplayer } from './arena.js'
 import { workshopUI } from './studio.js'
 import { postOffice, rank, progress } from './postoffice.js'
@@ -76,6 +83,30 @@ const studio = workshopUI({
   game: () => g,
   paint: () => data.paint,
   host: (code) => arena.menu(code),
+})
+const opts = settings({ panel, data, apply: applyPrefs })
+function applyPrefs() {
+  document.body.classList.toggle('bigTouch', prefs.big)
+  scale = prefs.quality === 1 ? 0.56 : 1
+  view.tune(scale)
+  view.steady(prefs.calm)
+  redraw = true
+}
+const films = cinema({ panel, screen, view: () => view, sound, home, game: () => g, back: result })
+const party = games({ panel, mode: () => mode, screen, render: () => view.render, sound, home })
+const cup = competition({ panel, start, mode: () => mode, tint: () => data.paint, game: () => g })
+const port = expedition({
+  panel,
+  screen,
+  mode: () => mode,
+  render: () => view.render,
+  tint: () => data.paint,
+  sound,
+  home,
+  open: (a) => {
+    home()
+    choose(a)
+  },
 })
 const post = postOffice({ panel, start, rating })
 function audioState() {
@@ -172,6 +203,28 @@ function hud() {
       hint = touch() ? '闪电键冲刺 · 收集小鱼充能' : '按 Shift 冲刺 · 收集小鱼充能'
   }
   if (g.tipTime > 0) hint = g.tip
+  if (m.adventure?.special) {
+    const kind = m.adventure.special
+    val($('stage'), m.adventure.title)
+    const duo = kind === 'tandem'
+    $('spray').hidden = !duo && kind !== 'whale'
+    if (kind === 'whale') {
+      val($('cargo'), g.delivered ? '鲸歌信 · 已送达' : '鲸歌信 · 待投递')
+      $('spray').firstElementChild.className = 'i-envelope-fill'
+      val($('spray').lastElementChild, (touch() ? '' : 'E · ') + '投信')
+      const ready = g.x >= boxAt - 23 && g.x <= boxAt - 1.3 && !g.letter
+      $('spray').classList.toggle('empty', !ready)
+      if (ready) hint = touch() ? '现在点信封投递！' : '现在按 E 投递！'
+      if (g.x > 135 && g.x < 161) hint = '靠近鲸鱼时，准备投信'
+      if (g.delivered) warning = ''
+    }
+    if (kind === 'echo' && g.x > 30 && !g.switch) hint = '第一圈 · 骑过金色踏板'
+    if (kind === 'bridge' && !g.gate) {
+      hint = '第二圈 · 等待下层的你开启吊桥'
+      warning = ''
+    }
+    if (duo && g.time < 4) hint = '前座 A / D 控速 · 后座 ↑ 跳跃，E 喷水'
+  }
   if (g.phase === 'fall') {
     warning = ''
     hint = g.health ? '扑通！' : '落水了…'
@@ -197,6 +250,8 @@ function closeModal() {
   $('profile').inert = false
   $('home').inert = false
   $('utility').inert = false
+  $('games8').inert = false
+  $('harbor').inert = false
   $('hud').inert = false
   if (savedFocus && savedFocus.isConnected) savedFocus.focus({ preventScroll: true })
   savedFocus = null
@@ -218,7 +273,7 @@ function screen(name) {
     $('post').lastElementChild.textContent = rank() ? '海岛邮路　' + progress() : '海岛邮路'
   }
   if (g) hud()
-  $('start').firstElementChild.nextElementSibling.textContent = level() > 0 ? '继续冒险' : '经典冒险'
+  $('harbor').hidden = name !== 'explore'
 }
 function panel(name, title, tag, body, canClose = true) {
   mode = name
@@ -227,6 +282,8 @@ function panel(name, title, tag, body, canClose = true) {
   $('profile').inert = true
   $('home').inert = true
   $('utility').inert = true
+  $('games8').inert = true
+  $('harbor').inert = true
   $('hud').inert = true
   $('modal').hidden = false
   $('card').innerHTML =
@@ -239,6 +296,14 @@ function panel(name, title, tag, body, canClose = true) {
     title +
     '</h2>' +
     body
+  if (
+    g?.clip &&
+    (['workEnd', 'letterEnd', 'result', 'taleEnd'].includes(name) || (name === 'cup' && !canClose))
+  )
+    $('card').insertAdjacentHTML(
+      'beforeend',
+      command('film-result', '精彩回放', 'play-fill', 'replay8'),
+    )
   $('card').scrollTop = 0
   $('card').dataset.screen = name
   const focus =
@@ -262,6 +327,8 @@ const back = () => action('home', '主菜单', 'house-fill')
 const restart = () => action('again', '重玩本关', 'arrow-repeat')
 const menu = () => action('map', '选关', 'map-fill')
 function home(keepRoom = false) {
+  party.reset()
+  port.reset()
   $('notice').hidden = true
   if (keepRoom !== true) arena.exit()
   g = null
@@ -274,6 +341,8 @@ function start(i, options = {}) {
   if (!options.online && options.day && options.day !== today()) return league.dailyMenu()
   if (i > 0 && !data.records[i - 1] && !options.open) return
   $('notice').hidden = true
+  $('spray').firstElementChild.className = 'i-droplet-fill'
+  port.reset()
   g = createGame(i, options.day || '', options.adventure)
   g.options = options
   setupRace(g, options.opponent)
@@ -415,7 +484,91 @@ function wardrobe() {
       action('close', '完成', 'check-lg', true),
   )
 }
+function storyMenu() {
+  panel(
+    'story',
+    '特别关卡',
+    'SPECIAL DELIVERY',
+    buttons([
+      ['whale', '鲸背邮局', 'water', '骑到鲸背，按 E 投信'],
+      ['echo', '等我一下', 'clock-fill', '和上一圈的自己合作'],
+      ['tandem', '双人自行车', 'people-fill', '两人同屏送快递'],
+      ['relay', '候鸟接力', 'send-fill', '用链接把下一棒交给好友'],
+    ]) + note('特别关卡独立计分，送达后可获得贝壳。'),
+  )
+}
+function taleStart(kind) {
+  const tale = tales[kind]
+  panel(
+    'tale',
+    tale.title,
+    'SPECIAL DELIVERY',
+    '<div class="guide8">' +
+      icon(kind === 'whale' ? 'water' : kind === 'echo' ? 'clock-fill' : 'people-fill') +
+      {
+        whale: '跳过断桥，看见鲸背上的红色信箱时按 E 或点投信。搭乘水柱飞过海沟！',
+        echo: '第一圈骑过踏板，第二圈要让上一圈的自己先到，放下吊桥。记得在桥前减速。',
+        tandem:
+          '同一台设备，两人合作。前座用 A / D 控速、Shift 冲刺。后座按 ↑ 跳跃，长按滑翔，按 E 用水滴击退巨蟹。手机上各管一侧。',
+      }[kind] +
+      '</div>' +
+      command('launch-' + kind, '出发', 'play-fill', 'cta') +
+      row(command('story', '返回关卡', 'arrow-left')),
+  )
+}
+function taleResult() {
+  const kind = g.map.adventure.special,
+    win = g.phase === 'win'
+  if (win && kind === 'echo')
+    return panel(
+      'taleEnd',
+      '第一圈完成！',
+      'TIME LOOP',
+      note('第二圈你将骑上吊桥。等高架上的你压下踏板，听到车铃就能通过。') +
+        command('nextLoop', '出发 · 第二圈', 'play-fill', 'cta') +
+        row(restart(), back()),
+      false,
+    )
+  if (win && !g.rewarded) {
+    g.rewarded = true
+    reward(kind === 'bridge' ? 'echo' : kind, 6)
+  }
+  const label = win
+    ? kind === 'bridge'
+      ? '与自己并肩冲线！'
+      : kind === 'whale'
+        ? '鲸歌信已送达！'
+        : '双人快递送达！'
+    : '再试一次'
+  panel(
+    'taleEnd',
+    label,
+    g.map.adventure.title,
+    '<div class="career"><strong>' +
+      formatTime(g.ticks) +
+      '</strong><span>' +
+      g.points +
+      ' 分</span><span>' +
+      (win ? '+6 贝壳' : '未送达') +
+      '</span></div>' +
+      note(
+        win
+          ? '回到家园可以用贝壳建造新建筑。'
+          : kind === 'whale'
+            ? '看准提示，按 E 或点信封投递。'
+            : kind === 'bridge'
+              ? '桥前先减速，等昨天的自己按下踏板。'
+              : '跟着小鱼起跳，长按滑翔。',
+      ) +
+      command('again', kind === 'bridge' ? '重跑第二圈' : '再来一次', 'arrow-repeat', 'cta') +
+      row(command('story', '特别关卡', 'stars'), back()),
+    false,
+  )
+}
 function result() {
+  films.remember(g)
+  if (g.options.competition) return cup.result(g)
+  if (g.map.adventure?.special) return taleResult()
   if (g.options.online) {
     arena.end(g)
     return arena.results()
@@ -425,6 +578,10 @@ function result() {
     last = s === 4,
     r = data.records[s]
   const before = sum()
+  if (win && !g.rewarded) {
+    g.rewarded = true
+    reward('ride', 3)
+  }
   if (g.map.adventure?.author) return studio.result(g)
   if (win && g.map.adventure && !g.map.adventure.author) return post.result(g)
   if (win && !g.evaluated) {
@@ -523,6 +680,14 @@ function onEvent(type, obj) {
   if (type === 'result' || type === 'loss') result()
 }
 function dismiss() {
+  if (mode === 'prefsConfirm') return opts.menu()
+  if (mode === 'prefs') return more()
+  if (mode === 'film') return films.stop()
+  if (mode === 'cinema') return films.choose('return')
+  if (mode.startsWith('party') || mode === 'playing') return party.stop()
+  if (mode === 'tale') return storyMenu()
+  if (mode.startsWith('port')) return port.choose('ride')
+  if (['more', 'story', 'party', 'cup'].includes(mode)) return home()
   if (['multiplayer', 'connecting'].includes(mode)) return home()
   if (['studio', 'gallery', 'blueprint'].includes(mode)) {
     if (mode === 'studio') home()
@@ -550,7 +715,59 @@ function dismiss() {
     else screen('home')
   }
 }
+function more() {
+  panel(
+    'more',
+    '更多玩法',
+    'PICO　/　8.0',
+    buttons([
+      ['start', level() ? '继续冒险' : '经典冒险', 'play-fill', '五岛闯关'],
+      ['arena', '多人竞速', 'people-fill', '2 至 4 人联网'],
+      ['studio', '创作工坊', 'pencil-square', '编辑与分享赛道'],
+      ['daily', '每日挑战', 'sunset-fill', '每日同场竞速'],
+      ['wardrobe', '骑行配色', 'palette-fill', '车架与围巾'],
+      ['garage', '珊瑚车行', 'bicycle', '轮圈、尾迹和邮包'],
+      ['album', '博物馆', 'collection-fill', '藏品与成就'],
+      ['pets', '牧场', 'heart-fill', '选择伙伴'],
+      ['build', '我的家园', 'house-fill', '搭建与分享'],
+      ['map', '群岛地图', 'map-fill', '前往任意地点'],
+      ['reel', '放映室', 'play-fill', '回看与分享精彩片段'],
+      ['prefs', '骑行设置', 'gear-fill', '画质与进度备份'],
+    ]),
+  )
+}
 function choose(a) {
+  if (a === 'port-prefs') return opts.menu()
+  if (a.startsWith('pref-')) return opts.choose(a.slice(5))
+  if (a === 'port-reel') return films.open()
+  if (a.startsWith('film-')) return films.choose(a.slice(5))
+  if (mode === 'story' && a.startsWith('port-')) return choose(a.slice(5))
+  if (
+    mode === 'more' &&
+    a.startsWith('port-') &&
+    ['start', 'arena', 'studio', 'daily', 'wardrobe'].includes(a.slice(5))
+  )
+    return choose(a.slice(5))
+  if (a.startsWith('port-')) return port.choose(a.slice(5))
+  if (a === 'post') return post.map()
+  if (a === 'arena') return arena.menu()
+  if (a === 'daily') return league.dailyMenu()
+  if (a === 'studio') return studio.editor()
+  if (a === 'wardrobe') return wardrobe()
+  if (a === 'more') return more()
+  if (a === 'story') return storyMenu()
+  if (a === 'nextLoop')
+    return start(1, { open: true, adventure: tales.bridge, echo: g.past, first: g.clip })
+  if (a.startsWith('launch-')) {
+    const t = tales[a.slice(7)]
+    return start(t.theme, { adventure: t, open: true })
+  }
+  if (['echo', 'whale', 'tandem'].includes(a)) return taleStart(a)
+  if (a === 'cup') return cup.menu()
+  if (a === 'relay') return cup.relayMenu()
+  if (a.startsWith('cp-')) return cup.choose(a.slice(3))
+  if (a === 'party') return party.menu()
+  if (a.startsWith('py-')) return party.choose(a.slice(3))
   if (a.startsWith('mp-')) return arena.choose(a.slice(3))
   if (a.startsWith('st-')) return studio.choose(a.slice(3))
   if (a.startsWith('post-')) return post.choose(a.slice(5))
@@ -615,14 +832,14 @@ $('modal').onclick = (e) => {
   if (e.target === $('modal')) dismiss()
 }
 for (let [id, fn] of Object.entries({
-  start: () => start(level()),
   post: post.map,
-  studio: studio.editor,
-  arena: () => arena.menu(),
+  explore: () => port.choose('enter'),
+  more,
+  party: () => choose('party'),
+  story: () => choose('story'),
+  cup: () => choose('cup'),
   map: mapMenu,
   help: controls,
-  wardrobe,
-  daily: () => league.dailyMenu(),
   rank: () => league.leaderboard('global'),
   profile: () => league.openProfile(),
   pause: goPause,
@@ -686,6 +903,10 @@ function control(k, down) {
 }
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' && e.code !== 'Escape') {
+    if (e.target.id === 'partyKey') {
+      if (e.key === 'Enter') party.choose('join')
+      return
+    }
     if (e.key === 'Enter' && !e.isComposing)
       e.target.id === 'roomKey'
         ? arena.choose('join')
@@ -693,10 +914,25 @@ addEventListener('keydown', (e) => {
     return
   }
   if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (mode === 'film' && e.code === 'Space') {
+    e.preventDefault()
+    if (!e.repeat) films.pause()
+    return
+  }
+  if (mode === 'playing' && !['KeyM', 'KeyF'].includes(e.code)) {
+    e.preventDefault()
+    if (!e.repeat) party.key(e.code, true)
+    return
+  }
+  if (mode === 'explore' && !['KeyM', 'KeyF'].includes(e.code)) {
+    e.preventDefault()
+    if (!e.repeat) port.key(e.code, true)
+    return
+  }
   const c = e.code,
     k = controlsByCode[c]
   if (c === 'Tab' && !$('modal').hidden) {
-    const buttons = [...$('card').querySelectorAll('button:not(:disabled),input')],
+    const buttons = [...$('card').querySelectorAll('button:not(:disabled),input:not([hidden])')],
       i = buttons.indexOf(document.activeElement)
     e.preventDefault()
     if (!buttons.length) return
@@ -720,12 +956,14 @@ addEventListener('keydown', (e) => {
   }
   if (mode === 'home' && (c === 'Enter' || c === 'Space') && e.target.tagName !== 'BUTTON') {
     e.preventDefault()
-    $('post').click()
+    $('explore').click()
     return
   }
   if (k) control(k, true)
 })
 addEventListener('keyup', (e) => {
+  if (mode === 'playing') return party.key(e.code, false)
+  if (mode === 'explore') return port.key(e.code, false)
   let k = controlsByCode[e.code]
   if (k) control(k, false)
 })
@@ -757,12 +995,17 @@ $('view').onpointerup = $('view').onpointercancel = () => {
 }
 document.addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('blur', () => {
+  party.blur()
+  port.clear()
   if (!g?.options.online) goPause()
   else key = newKeys()
 })
 document.onvisibilitychange = () => {
   frameTime = 0
-  if (document.hidden) goPause()
+  if (document.hidden) {
+    films.hidden()
+    goPause()
+  }
 }
 let performanceFrames = 0,
   scale = 1,
@@ -772,10 +1015,26 @@ addEventListener('resize', () => {
   redraw = true
 })
 function update(dt) {
+  if (films.active) {
+    films.update(dt)
+    return
+  }
+  if (party.active) {
+    party.update(dt)
+    sound.tick(mode === 'playing' ? 2 : -1)
+    return
+  }
+  if (port.active) {
+    port.draw(dt)
+    sound.tick(mode === 'explore' ? 1 : -1)
+    return
+  }
   if (mode === 'game') {
     if (g.options.online) lag = arena.clock(g, dt)
     else lag += dt
     while (lag >= step && mode === 'game') {
+      if (key.spray && g.phase === 'ride' && (!g.sprays || g.sprays.length <= 1500))
+        (g.sprays ??= []).push(g.ticks)
       raceStep(g, key)
       advance(g, key, onEvent)
       lag -= step
@@ -785,6 +1044,49 @@ function update(dt) {
   sound.tick(mode === 'game' ? g.map.index : -1)
   view.draw(mode === 'game' || !g ? dt : 0)
 }
+let padState = [],
+  padMode = '',
+  padUsed = false
+addEventListener('gamepadconnected', () => {
+  padUsed = true
+  alertText('已连接手柄')
+})
+function padInput() {
+  if (!padUsed || !navigator.getGamepads) return
+  const pad = Array.from(navigator.getGamepads()).find(Boolean)
+  const axis = (i) => pad?.axes?.[i] || 0
+  const down = (i) => !!pad?.buttons?.[i]?.pressed
+  const states = [
+    axis(0) < -0.31 || down(14),
+    axis(0) > 0.31 || down(15),
+    axis(1) < -0.31 || down(12),
+    axis(1) > 0.31 || down(13),
+    down(0),
+    down(1),
+    down(2),
+    down(9),
+  ]
+  if (padMode !== mode) {
+    padMode = mode
+    padState = padState.map((b, i) => (i < 4 ? false : b))
+  }
+  for (let i = 0; i < states.length; i++) {
+    const b = states[i]
+    if (b === !!padState[i]) continue
+    if (b) sound.unlock()
+    const c = ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space', 'KeyX', 'KeyE', 'Escape'][i]
+    if (mode === 'explore') port.key(c, b)
+    else if (mode === 'playing') party.key(c, b)
+    else if (mode === 'game') {
+      if (i === 7 && b) goPause()
+      else if (i < 7) control(controlsByCode[c], b)
+    } else if (b && i === 7) dismiss()
+    else if (b && i === 4 && mode === 'home') $('explore').click()
+    else if (b && i === 4 && mode !== 'film')
+      $('card').querySelector('.cta:enabled,button.accent:enabled')?.click()
+  }
+  padState = states
+}
 function loop(now) {
   let dt = frameTime ? Math.min(0.075, (now - frameTime) / 1000) : 0
   frameTime = now
@@ -793,13 +1095,14 @@ function loop(now) {
     requestAnimationFrame(loop)
     return
   }
-  if (redraw || !g || mode === 'game') {
+  padInput()
+  if (redraw || !g || mode === 'game' || films.active) {
     update(dt)
     redraw = false
   } else sound.tick(-1)
   if (dt > 0.031) slow++
   if (++performanceFrames >= 110) {
-    if (slow > 62 && scale > 0.57 && (!g || mode === 'game')) {
+    if (!prefs.quality && slow > 62 && scale > 0.57 && (!g || mode === 'game')) {
       scale = Math.max(0.56, scale - 0.16)
       view.tune(scale)
     }
@@ -809,13 +1112,23 @@ function loop(now) {
 }
 try {
   view = makeView()
+  view.dress(harbor)
+  applyPrefs()
   audioState()
   home()
   $('loader').hidden = true
   function receiveInvite() {
     const params = new URLSearchParams(location.hash.slice(1))
+    if (mode === 'cup' && /^(?:[0-9a-f]{16})$/.test(params.get('baton'))) home()
     if (mode !== 'home') return
-    if (arena.invite(params) || studio.invite(params)) {
+    if (
+      films.invite(params) ||
+      party.invite(params) ||
+      cup.invite(params) ||
+      port.invite(params) ||
+      arena.invite(params) ||
+      studio.invite(params)
+    ) {
       try {
         history.replaceState(null, '', location.pathname + location.search)
       } catch {}
@@ -826,6 +1139,12 @@ try {
   requestAnimationFrame(loop)
   if (__DEV__)
     window.debugGame = {
+      party,
+      port,
+      harbor,
+      choose,
+      home,
+      view,
       post,
       start,
       update,

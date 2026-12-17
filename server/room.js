@@ -58,6 +58,9 @@ export class RaceRoom {
       })),
     })
   }
+  accepts(track) {
+    return allowedTrack(track)
+  }
   async fetch(req) {
     const params = new URL(req.url).searchParams
     if (req.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
@@ -80,7 +83,7 @@ export class RaceRoom {
     if (!clean(name) || !Number.isInteger(paint) || paint < 0 || paint > 5) return fail('profile')
     if (create) {
       this.track = params.get('track')
-      if (!allowedTrack(this.track)) return fail('route')
+      if (!this.accepts(this.track)) return fail('route')
       this.start = 0
     }
     const id = crypto.randomUUID().slice(0, 8)
@@ -127,7 +130,7 @@ export class RaceRoom {
         this.players.size >= 2 &&
         [...this.players.values()].every((o) => o.ready)
       ) {
-        if (!allowedTrack(this.track)) {
+        if (!this.accepts(this.track)) {
           this.broadcast({ type: 'error', error: 'route' })
           return
         }

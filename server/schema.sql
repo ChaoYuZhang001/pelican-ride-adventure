@@ -47,3 +47,27 @@ CREATE TABLE IF NOT EXISTS laps(
  PRIMARY KEY(course,rider)
 );
 CREATE INDEX IF NOT EXISTS laps_fast ON laps(course,ticks);
+
+CREATE TABLE IF NOT EXISTS cup_teams(
+ season INTEGER NOT NULL,
+ rider TEXT NOT NULL REFERENCES riders(id) ON DELETE CASCADE,
+ city INTEGER NOT NULL CHECK(city BETWEEN 0 AND 3),
+ PRIMARY KEY(season,rider)
+);
+CREATE TABLE IF NOT EXISTS cup_laps(
+ week TEXT NOT NULL, season INTEGER NOT NULL,
+ rider TEXT NOT NULL REFERENCES riders(id) ON DELETE CASCADE,
+ leg INTEGER NOT NULL CHECK(leg BETWEEN 0 AND 2),
+ seed INTEGER NOT NULL, ticks INTEGER NOT NULL, trace TEXT NOT NULL,
+ PRIMARY KEY(week,rider,leg),
+ FOREIGN KEY(season,rider) REFERENCES cup_teams(season,rider) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS cup_week ON cup_laps(week,leg,ticks);
+CREATE TABLE IF NOT EXISTS batons(
+ code TEXT NOT NULL, leg INTEGER NOT NULL CHECK(leg BETWEEN 0 AND 2),
+ rider TEXT NOT NULL REFERENCES riders(id) ON DELETE CASCADE,
+ ticks INTEGER NOT NULL, trace TEXT NOT NULL, expires INTEGER NOT NULL,
+ PRIMARY KEY(code,leg),
+ UNIQUE(code,rider)
+);
+CREATE INDEX IF NOT EXISTS batons_expire ON batons(expires);
