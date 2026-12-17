@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="description" content="陪鹈鹕皮可自由骑行，和伙伴探索群岛、经营家园。参加全球、全国、全省和全市个人赛、城市接力、海岛派对、双人合作和实时竞速。">
 <meta name="theme-color" content="#4dc2f0">
-<title>鹈鹕骑行大冒险 · Pelican Ride Adventure 8.2.4</title>
+<title>鹈鹕骑行大冒险 · Pelican Ride Adventure 9.0.0</title>
 <link rel="icon" href="data:,">
 <style>/*game.css*/</style>
 </head>
@@ -13,21 +13,22 @@
 <canvas id="view" aria-label="3D 骑行、送信与海岛探索"></canvas>
 <main id="home" hidden>
  <div class="logo" role="img" aria-label="鹈鹕骑行大冒险">
-   <div class="ribbon">PICO　/　8.2.4</div>
+   <div class="ribbon">PICO　/　9.0.0</div>
    <div class="text one" aria-hidden="true"><b>鹈</b><b>鹕</b><b>骑</b><b>行</b></div>
    <div class="text two" aria-hidden="true"><b>大</b><b>冒</b><b>险</b></div>
    <i class="shine a"></i><i class="shine b"></i><i class="shine c"></i>
  </div>
  <div class="entry">
-  <button class="cta" id="explore"><i class="i-compass-fill"></i>自由探索</button>
+  <div class="select garageLaunch"><button class="cta" id="explore"><i class="i-compass-fill"></i>自由探索</button><button class="cta" id="open9"><i class="i-speedometer2"></i>载具车库</button></div>
   <div class="select duet"><button class="small" id="post"><i class="i-envelope-fill"></i><span>海岛邮路</span></button><button id="cup" class="small"><i class="i-trophy-fill"></i>四级赛事</button></div>
   <div class="select duet"><button class="small" id="party"><i class="i-controller"></i>海岛派对</button><button class="small" id="story"><i class="i-stars"></i>特别关卡</button></div>
   <div class="select duet"><button class="small" id="rank"><i class="i-globe2"></i>排行榜</button><button id="more" class="small"><i class="i-grid-fill"></i>更多玩法</button></div>
  </div>
 </main>
+<div id="fleet9" hidden></div>
 <div id="harbor" hidden>
  <div class="place8"><b id="where8"></b><span id="cash8"></span><div><i id="energy8"></i></div></div>
- <div class="quick8"><button class="round" data-port="turn" aria-label="切换视角"><i class="i-arrow-repeat"></i></button><button class="round" data-port="home" aria-label="主菜单"><i class="i-house-fill"></i></button></div>
+ <div class="quick8"><button class="round" id="change9" data-port="fleet" aria-label="载具车库"><i class="i-speedometer2"></i></button><button class="round" data-port="turn" aria-label="切换视角"><i class="i-arrow-repeat"></i></button><button class="round" data-port="home" aria-label="主菜单"><i class="i-house-fill"></i></button></div>
  <button id="at8" data-port="map" aria-label="打开群岛地图"><i id="mini8" class="i-arrow-up"></i><b>地图</b></button>
  <div id="target8"><i id="arrow8" class="i-arrow-up"></i><span id="goal8"></span></div>
  <button id="interact8" class="small" data-port="stop" hidden></button>

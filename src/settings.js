@@ -18,7 +18,7 @@ export function settings({ panel, data, apply }) {
     panel(
       'prefs',
       tr('骑行设置'),
-      'SETTINGS　/　8.2',
+      'SETTINGS　/　9.0',
       '<div class="shop8">' +
         command(
           'language',
@@ -67,7 +67,7 @@ export function settings({ panel, data, apply }) {
             btn('yes', tr('替换本机进度'), 'check-lg', 'cta'),
         )
       } catch {
-        alertText(tr('无法读取，请选择由 8.x 导出的存档。'))
+        alertText(tr('无法读取，请选择由 8.x 或 9.x 导出的存档。'))
       }
     }
   }
@@ -79,7 +79,7 @@ export function settings({ panel, data, apply }) {
       })
       return downloadBlob(
         new Blob([JSON.stringify(backup)], { type: 'application/json' }),
-        'Pico8-' + new Date().toISOString().slice(0, 10) + '.json',
+        'Pico9-' + new Date().toISOString().slice(0, 10) + '.json',
       )
     }
     if (k === 'yes' && pending) {

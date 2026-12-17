@@ -9,7 +9,8 @@ const css = (
   read('src/islands.css') +
   read('src/eight.css') +
   read('src/solo.css') +
-  read('src/language.css')
+  read('src/language.css') +
+  read('src/garage.css')
 ).replaceAll(
   /asset\(([^)]+)\)/g,
   (_, file) =>

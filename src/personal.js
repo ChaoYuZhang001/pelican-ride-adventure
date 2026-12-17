@@ -640,7 +640,7 @@ export function personalCup({ panel, start, mode, game, tint }) {
       return load()
     }
     if (a === 'reload') return load()
-    if (a === 'invite') return copy(homeUrl + '?v=8.2.4#solo=1')
+    if (a === 'invite') return copy(homeUrl + '?v=9.0.0#solo=1')
   }
   function invite(params) {
     if (params.get('solo') !== '1') return false

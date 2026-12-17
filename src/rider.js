@@ -101,7 +101,13 @@ export function rider(parent) {
     f.scale.z = 1.75
     for (let s of sides) {
       let a = x === rear ? 2.87 : 2.54
-      rod(frame, chrome, [x, R, s * 0.112], [x + 0.757 * cos(a), R + 0.757 * sin(a), s * 0.072], 0.012)
+      rod(
+        frame,
+        chrome,
+        [x, R, s * 0.112],
+        [x + 0.757 * cos(a), R + 0.757 * sin(a), s * 0.072],
+        0.012,
+      )
     }
   }
   rod(frame, red, [B, H, 0], [-0.39, 1.739, 0], 0.052)
@@ -111,7 +117,13 @@ export function rider(parent) {
   rod(frame, red, [-0.362, 1.607, 0], [0.806, 1.68, 0], 0.047)
   rod(frame, cream, [0.34, 1.07, 0], [0.59, 1.267, 0], 0.064)
   for (let i of [0.3, 0.63])
-    rod(frame, brass, [i, H + (i - B) * 0.787, 0], [i + 0.023, H + (i + 0.023 - B) * 0.787, 0], 0.065)
+    rod(
+      frame,
+      brass,
+      [i, H + (i - B) * 0.787, 0],
+      [i + 0.023, H + (i + 0.023 - B) * 0.787, 0],
+      0.065,
+    )
   for (let s of sides) {
     let hub = [rear, R, s * 0.113]
     rod(frame, red, [B, H, s * 0.069], hub, 0.029)
@@ -131,7 +143,13 @@ export function rider(parent) {
   }
   rod(frame, red, [0.899, 1.381, 0], [0.774, 1.798, 0], 0.071)
   for (let y of [1.406, 1.74])
-    rod(frame, brass, [0.899 - (y - 1.381) * 0.3, y, 0], [0.89 - (y - 1.381) * 0.3, y + 0.03, 0], 0.074)
+    rod(
+      frame,
+      brass,
+      [0.899 - (y - 1.381) * 0.3, y, 0],
+      [0.89 - (y - 1.381) * 0.3, y + 0.03, 0],
+      0.074,
+    )
   rod(frame, chrome, [0.78, 1.79, 0], [0.692, 2.092, 0], 0.041)
   tube(
     frame,
@@ -234,7 +252,7 @@ export function rider(parent) {
   chain.add(new T.LineCurve3(link(B, H, big, a2), link(rear, R, small, a2)))
   arc(rear, R, small, a2, a1 - TAU)
   chain.add(new T.LineCurve3(link(rear, R, small, a1), link(B, H, big, a1)))
-  mesh(rig, new T.TubeGeometry(chain, 144, 0.014, 6, true), navy)
+  const chainMesh = mesh(rig, new T.TubeGeometry(chain, 144, 0.014, 6, true), navy)
   const count = 74,
     links = new T.InstancedMesh(low, material(0xaab1aa), count),
     dummy = new T.Object3D()
@@ -500,7 +518,8 @@ export function rider(parent) {
     throat.rotation.z = -mouth
     throat.scale.set(1, 1 + load * 0.055 + (g?.water || 0) * 0.038 + mouth * 0.26, 1 + load * 0.047)
     throat.rotation.z += load * 0.008
-    cap.rotation.z = 0.148 + 0.024 * Math.sin((g?.time || 0) * 6.4) + (g?.phase === 'fall' ? 0.24 : 0)
+    cap.rotation.z =
+      0.148 + 0.024 * Math.sin((g?.time || 0) * 6.4) + (g?.phase === 'fall' ? 0.24 : 0)
     cap.position.y = 0.449 + (g?.phase === 'fall' ? 0.15 : 0)
     flap.color.setHex([0xd78a37, 0xba6d32, 0x36adce, 0xff7721][g?.pack || 0])
     bag.visible = !!load
@@ -508,23 +527,39 @@ export function rider(parent) {
     badge.visible = !!g?.options?.logRank && g.options.logRank >= 3
   }
   express(null)
+  let seat = 0
+  // Keep the same animated bird and costume when switching to a cockpit.
+  function mount(type) {
+    seat = type
+    for (const part of [frame, ...wheels, crank, pinion, links, chainMesh]) part.visible = !type
+    for (const { foot, thigh, shin, knee, ankle, pants } of legs)
+      for (const part of [foot, thigh, shin, knee, ankle, pants]) part.visible = type < 2
+  }
   // 距离 d 控制轮子滚动，传动比 G 决定曲柄转速。两个踏板相差半圈。
   function update(t, d, spread = 0, lean = 0) {
-    let a = d / (G * R) + 0.12
-    crank.rotation.z = -a
-    pinion.rotation.z = -a * G
-    wheels.forEach((w) => (w.rotation.z = -a * G))
-    for (let i = 0; i < count; i++) {
-      dummy.position.copy(chain.getPoint(mod(i / count + (a * big) / chain.getLength(), 1)))
-      dummy.updateMatrix()
-      links.setMatrixAt(i, dummy.matrix)
+    let a = seat ? Math.PI / 4 : d / (G * R) + 0.12
+    if (!seat) {
+      crank.rotation.z = -a
+      pinion.rotation.z = -a * G
+      wheels.forEach((w) => (w.rotation.z = -a * G))
+      for (let i = 0; i < count; i++) {
+        dummy.position.copy(chain.getPoint(mod(i / count + (a * big) / chain.getLength(), 1)))
+        dummy.updateMatrix()
+        links.setMatrixAt(i, dummy.matrix)
+      }
+      links.instanceMatrix.needsUpdate = true
     }
-    links.instanceMatrix.needsUpdate = true
     rig.rotation.x = 0.026 * sin(a + 0.52)
     torso.position.set(0.024 * cos(a * 2), 0.026 * sin(a * 2 - 0.6), -0.047 * sin(a))
     torso.rotation.x = -0.017 * sin(a)
+    if (seat) {
+      rig.rotation.x = 0
+      torso.position.set(0, 0.016 * sin(t * 5), 0)
+      torso.rotation.x = 0
+    }
     head.rotation.z = 0.027 * cos(2 * a - 0.77) + 0.039 * sin(1.34 * t)
-    head.rotation.y = -0.066 - 0.113 * sin(0.83 * t) - 0.116 * Math.pow(Math.max(0, sin(1.41 * t)), 6)
+    head.rotation.y =
+      -0.066 - 0.113 * sin(0.83 * t) - 0.116 * Math.pow(Math.max(0, sin(1.41 * t)), 6)
     head.position.x = 0.17 + 0.028 * cos(2 * a - 0.51)
     eyes.forEach((o) => (o.scale.y = 1 - 0.954 * Math.pow(Math.max(0, cos(1.69 * t + 2.3)), 170)))
     wings.forEach((w, i) => {
@@ -549,18 +584,25 @@ export function rider(parent) {
         att.setXYZ(
           j,
           -u * (1.22 - 0.309 * i),
-          base.getY(j) * (1 - i * 0.28) + u * (0.174 - 0.42 * i) + 0.104 * sin(u * 8 - 7 * t + i) * u,
+          base.getY(j) * (1 - i * 0.28) +
+            u * (0.174 - 0.42 * i) +
+            0.104 * sin(u * 8 - 7 * t + i) * u,
           base.getZ(j) + u * (0.147 - 0.276 * i) + 0.047 * u * sin(9 * u - t * 6),
         )
       }
       att.needsUpdate = true
       geo.computeVertexNormals()
     })
+    if (seat >= 2) return
     for (let { s, foot, thigh, shin, knee, ankle, pants } of legs) {
       let f = a + (s < 0 ? PI : 0),
         z = s * 0.374
       foot.position.set(B + L * cos(f), H - L * sin(f), z)
       foot.rotation.z = -0.146 + 0.173 * cos(f - 0.58)
+      if (seat === 1) {
+        foot.position.set(-0.18, 0.71, s * 0.51)
+        foot.rotation.z = -0.055
+      }
       let hip = V(-0.401 + torso.position.x, 2.223 + torso.position.y, z + torso.position.z * 0.35)
       let end = V(-0.094, 0.127, 0).applyQuaternion(foot.quaternion).add(foot.position)
       // 髋与踝之间构成三角形的底边。用余弦定理计算膝部的投影和高度。
@@ -601,5 +643,5 @@ export function rider(parent) {
       a.needsUpdate = true
     })
   }
-  return { rig, update, setColor, express }
+  return { rig, update, setColor, express, mount }
 }

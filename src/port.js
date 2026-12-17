@@ -91,13 +91,22 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
   const overlay = $('harbor')
   function enter(i = -1) {
     if (!active && i < 0) r = freshRide()
-    if (blockedRide(r.x, r.z, r.h, data().places, r.lean)) arrive(r, 1, data().places)
+    const model = data().fleet.selected
+    if (model < 3 && blockedRide(r.x, r.z, r.h, data().places, r.lean)) arrive(r, 1, data().places)
     active = true
     if (!map) map = seaScene(render(), data(), paints[tint()][1])
     if (i >= 0) arrive(r, i, data().places)
     r.orbit = 0.29
     keys = {}
     screen('explore')
+    $('change9').hidden = !!visit
+    overlay.querySelector('[data-dir=up]').textContent =
+      model >= 3 ? tr('飞') : model ? tr('前') : tr('骑')
+    overlay.querySelector('[data-dir=jump]').textContent = model >= 3 ? tr('升降') : tr('跳')
+    overlay.querySelector('.rideKeys').textContent =
+      model >= 3
+        ? tr('W S 前进 / 后退　 A D 转向　空格 升降　Shift 冲刺　Q 视角　Tab 地图')
+        : tr('W S 前进 / 后退　 A D 转向　空格 跳跃　Shift 冲刺　Q 视角　Tab 地图')
     overlay.hidden = false
     $('utility').hidden = true
     draw(0)
@@ -234,7 +243,10 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
         s.pet,
       ) +
         note(tr('伙伴会坐上自行车的后座。探索藏品或完成骑行，都能赚取贝壳。')) +
-        row(btn('garage', tr('车行'), 'bicycle'), btn('ride', tr('出发'), 'play-fill', 'small accent')),
+        row(
+          btn('garage', tr('车行'), 'bicycle'),
+          btn('ride', tr('出发'), 'play-fill', 'small accent'),
+        ),
     )
   }
   function album() {
@@ -265,7 +277,10 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
           .map(([label, n]) => '<span>' + label + '<b>' + n + '</b></span>')
           .join('') +
         '</div>' +
-        row(btn('map', tr('地图'), 'map-fill'), btn('ride', tr('继续骑行'), 'bicycle', 'small accent')),
+        row(
+          btn('map', tr('地图'), 'map-fill'),
+          btn('ride', tr('继续骑行'), 'bicycle', 'small accent'),
+        ),
     )
   }
   function garage() {
@@ -281,12 +296,21 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       '<div class="shop8">' +
         l
           .map(([k, t, i, n]) =>
-            btn('gear' + k, t + '<strong>' + n[s[k]] + '</strong>' + icon('arrow-repeat'), i, 'shopRow'),
+            btn(
+              'gear' + k,
+              t + '<strong>' + n[s[k]] + '</strong>' + icon('arrow-repeat'),
+              i,
+              'shopRow',
+            ),
           )
           .join('') +
         '</div>' +
         note(tr('点选一行切换外观。尾迹和背包在自由骑行时展示，配色与轮圈也会带进冒险。')) +
-        row(btn('pets', tr('伙伴'), 'heart-fill'), btn('ride', tr('试骑'), 'bicycle', 'small accent')),
+        btn('fleet', tr('载具车库'), 'speedometer2', 'cta') +
+        row(
+          btn('pets', tr('伙伴'), 'heart-fill'),
+          btn('ride', tr('试骑'), 'bicycle', 'small accent'),
+        ),
     )
   }
   function weather() {
@@ -299,7 +323,9 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
           'sky' + i,
           v,
           ['sunset-fill', 'sunset-fill', 'moon-stars-fill', 'droplet-fill', 'wind'][i],
-          [tr('碧海晴空'), tr('金色海岸'), tr('紫色夜空'), tr('雨天刹车更慢'), tr('向东顺风加速')][i],
+          [tr('碧海晴空'), tr('金色海岸'), tr('紫色夜空'), tr('雨天刹车更慢'), tr('向东顺风加速')][
+            i
+          ],
         ]),
         s.weather,
       ) +
@@ -447,6 +473,8 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
         return pets()
       case 'garage':
         return garage()
+      case 'fleet':
+        return open('port-fleet')
       case 'album':
         return album()
       case 'weather':
@@ -505,7 +533,8 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
     if (next && !visit) {
       const [, x, z] = next
       $('goal8').textContent = next[0] + ' · ' + Math.ceil(Math.hypot(x - r.x, z - r.z)) + tr(' 米')
-      $('arrow8').style.transform = 'rotate(' + (r.h + r.orbit - Math.atan2(r.z - z, x - r.x)) + 'rad)'
+      $('arrow8').style.transform =
+        'rotate(' + (r.h + r.orbit - Math.atan2(r.z - z, x - r.x)) + 'rad)'
     }
     $('interact8').hidden = nearestId < 0 || !!visit
     if (nearestId >= 0)
@@ -562,7 +591,10 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
       el.setPointerCapture(e.pointerId)
       press(el.dataset.dir, true)
     }
-    el.onlostpointercapture = el.onpointerup = el.onpointercancel = () => press(el.dataset.dir, false)
+    el.onlostpointercapture =
+      el.onpointerup =
+      el.onpointercancel =
+        () => press(el.dataset.dir, false)
   })
   return {
     choose,

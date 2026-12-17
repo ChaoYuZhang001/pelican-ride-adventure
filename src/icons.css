@@ -93,3 +93,7 @@
 .i-joystick::before{content:"\f448"}
 .i-layers-fill::before{content:"\f459"}
 .i-github::before{content:"\f3ed"}
+.i-car-front-fill::before{content:"\f7e0"}
+.i-airplane-fill::before{content:"\f7cc"}
+.i-rocket-takeoff-fill::before{content:"\f844"}
+.i-fuel-pump-fill::before{content:"\f83d"}

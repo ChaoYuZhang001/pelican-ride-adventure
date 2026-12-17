@@ -31,6 +31,7 @@ import {
 } from './geometry.js'
 import { poi, plots, gems, islands, islandRadius, height, coast, bridge, forest } from './harbor.js'
 import { rider } from './rider.js'
+import { vehicle } from './machines.js'
 import { accessories, companion } from './companions.js'
 const brown = 0x954939,
   tan = 0xfab777,
@@ -152,7 +153,13 @@ export function beacon(g) {
   rod(g, navy, [0, 9.1, 0], [0, 9.42, 0], 1.74)
   rod(g, 0xffdb5b, [0, 9.42, 0], [0, 10.81, 0], 1.11)
   for (let i = 0; i < 8; i++)
-    rod(g, ink, [cos(i * 0.785), 9.31, sin(i * 0.785)], [cos(i * 0.785), 10.86, sin(i * 0.785)], 0.072)
+    rod(
+      g,
+      ink,
+      [cos(i * 0.785), 9.31, sin(i * 0.785)],
+      [cos(i * 0.785), 10.86, sin(i * 0.785)],
+      0.072,
+    )
   rod(g, tile, [0, 10.81, 0], [0, 11.87, 0], 1.59, 0.12)
   rod(g, ink, [0, 11.3, 0], [0, 12.55, 0], 0.064)
   ball(g, sun, 0, 12.55, 0, 0.183)
@@ -243,7 +250,8 @@ function project(g, kind) {
       cottage(g, kind ? teal : tile, kind)
       break
     case 1:
-      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) flowers(g, i * 0.87, j * 0.87, 0.33)
+      for (let i = -2; i <= 2; i++)
+        for (let j = -2; j <= 2; j++) flowers(g, i * 0.87, j * 0.87, 0.33)
       tree(g, 0, 0.05, 0, 0.94)
       break
     case 2:
@@ -310,7 +318,11 @@ function landscape(root) {
     surface.setIndex(indices)
     surface.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     surface.computeVertexNormals()
-    const ground = mesh(root, surface, mat(white, 0.91, 0, { vertexColors: true, side: T.DoubleSide }))
+    const ground = mesh(
+      root,
+      surface,
+      mat(white, 0.91, 0, { vertexColors: true, side: T.DoubleSide }),
+    )
     ground.castShadow = false
     for (let j = 0; j < 76; j++) {
       const a = (TAU * j) / 76,
@@ -532,13 +544,22 @@ export function seaScene(render, save, tint) {
   })
   const hero = group(scene),
     main = rider(hero),
-    extra = accessories(main.rig)
+    extra = !save.fleet?.selected && accessories(main.rig)
   main.setColor(tint)
-  hero.scale.setScalar(0.59)
+  const type = save.fleet?.selected || 0,
+    air = type >= 3
+  const model = type ? vehicle(hero, main, type) : null
+  const size = [0.59, 0.546, 0.45, 0.694, 0.679][type]
+  hero.scale.setScalar(size)
   const shadow = mesh(
     scene,
     new T.CircleGeometry(1, 27),
-    new T.MeshBasicMaterial({ transparent: true, opacity: 0.24, color: 0x274549, depthWrite: false }),
+    new T.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.24,
+      color: 0x274549,
+      depthWrite: false,
+    }),
   )
   shadow.rotation.x = -PI / 2
   shadow.scale.set(1.32, 0.43, 1)
@@ -578,7 +599,8 @@ export function seaScene(render, save, tint) {
         o.scale.setScalar(1)
         box(o, 0xceb773, 0, 0.028, 0, 4.07, 0.066, 3.97)
         for (let s of sides) for (let t of sides) post(o, s * 1.92, t * 1.91, 0.69)
-        for (let j = 0; j < 2; j++) box(o, cream, 0, 0.13, 0, j ? 0.31 : 1.66, 0.092, j ? 1.66 : 0.31)
+        for (let j = 0; j < 2; j++)
+          box(o, cream, 0, 0.13, 0, j ? 0.31 : 1.66, 0.092, j ? 1.66 : 0.31)
       }
       bake(o, true)
     })
@@ -699,14 +721,15 @@ export function seaScene(render, save, tint) {
     cam.updateProjectionMatrix()
     const ground = height(r.x, r.z),
       a = r.h
-    main.update(t, r.roll / 0.59, r.y * 0.43, r.v * 0.04)
+    if (model) model.update(t, r.roll / size, 0, r.turn, !!r.dash)
+    else main.update(t, r.roll / 0.59, r.y * 0.43, r.v * 0.04)
     main.express({
       time: t,
       options: { goldHat: save.awards.master },
-      cargo: save.pack ? 1 : 0,
+      cargo: !type && save.pack ? 1 : 0,
       pack: save.pack,
     })
-    extra.show(save, t, Math.abs(r.v) / 13)
+    if (!type) extra.show(save, t, Math.abs(r.v) / 13)
     const ax = cos(a) * 0.6726,
       az = -sin(a) * 0.6726
     const rear = height(r.x - ax, r.z - az),
@@ -716,6 +739,13 @@ export function seaScene(render, save, tint) {
     hero.rotation.order = 'YXZ'
     hero.rotation.y = a
     hero.rotation.x = r.lean
+    if (type === 2) hero.rotation.x = 0
+    if (air) {
+      hero.position.y = 16 + r.y + 0.165 * sin(t * 2.36)
+      hero.rotation.z = ((r.high ? 9 : 0) - r.y) * 0.018
+    }
+    shadow.visible = !air
+    if (type === 2) shadow.scale.set(1.22, 0.713, 1)
     shadow.position.set(r.x, ground + 0.089, r.z)
     shadow.rotation.z = a
     if (yaw == null || dt === 0) yaw = a
@@ -729,6 +759,10 @@ export function seaScene(render, save, tint) {
       ground + (cam.aspect < 0.9 ? 8.2 : 5.8),
       r.z + dist * sin(view),
     )
+    if (air) {
+      to.y = hero.position.y - 1.56
+      from.y = hero.position.y + (cam.aspect < 0.9 ? 8.7 : 7.7)
+    }
     if (building) {
       from.set(-26, 23, 37)
       to.set(-22, 0, 18)
@@ -742,7 +776,7 @@ export function seaScene(render, save, tint) {
     look.lerp(to, lerp)
     cam.position.copy(camPos)
     cam.lookAt(look)
-    fitCamera(look, building, custom, dt)
+    fitCamera(look, building || air, custom, dt)
     cam.updateMatrixWorld()
     sky.position.copy(camPos)
     nightsky.position.copy(camPos)
@@ -767,7 +801,11 @@ export function seaScene(render, save, tint) {
       o.visible = !!save.trail && Math.abs(r.v) > 4
       if (o.visible) {
         const d = ((i * 0.39 + t * 7) % 3.9) + 1
-        o.position.set(r.x - d * cos(a), ground + r.y + 0.28 + 0.2 * sin(8 * t + i), r.z + d * sin(a))
+        o.position.set(
+          r.x - d * cos(a),
+          hero.position.y + (air ? 0.89 : 0.28) + 0.2 * sin(8 * t + i),
+          r.z + d * sin(a),
+        )
         o.scale.setScalar((0.156 * (5 - d)) / 4)
         o.material.color.setHex([sun, 0xffdc47, 0x38ecff, 0xff799d][save.trail])
       }

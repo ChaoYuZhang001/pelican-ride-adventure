@@ -1,4 +1,5 @@
 import { tr, localized } from './i18n.js'
+import { fleetSave } from './fleet.js'
 import { trees, footprint, intersects, drive } from './shore.js'
 // Public island coordinates are in world units. All save data remains device-local.
 export const poi = localized(() => [
@@ -66,7 +67,9 @@ export function islandRadius(i, angle) {
 }
 export function coast(x, z) {
   return Math.min(
-    ...islands.map(([a, b], i) => Math.hypot(x - a, z - b) - islandRadius(i, Math.atan2(z - b, x - a))),
+    ...islands.map(
+      ([a, b], i) => Math.hypot(x - a, z - b) - islandRadius(i, Math.atan2(z - b, x - a)),
+    ),
   )
 }
 export const bridge = (x, z) =>
@@ -78,6 +81,7 @@ export const height = (x, z) =>
       (0.64 + 0.19 * Math.sin(x * 0.21) + 0.17 * Math.cos(z * 0.24))
 export const landAt = (x, z) => coast(x, z) < -1 || bridge(x, z)
 export const defaultSave = () => ({
+  fleet: fleetSave(),
   shells: 8,
   pet: 1,
   pets: [0, 1],
@@ -99,7 +103,18 @@ export const defaultSave = () => ({
 export function hydrate(input) {
   const o = defaultSave()
   if (!input || typeof input !== 'object') return o
-  for (const k of ['collection', 'shells', 'seen', 'weather', 'pet', 'rim', 'trail', 'pack', 'delivery'])
+  o.fleet = fleetSave(input.fleet)
+  for (const k of [
+    'collection',
+    'shells',
+    'seen',
+    'weather',
+    'pet',
+    'rim',
+    'trail',
+    'pack',
+    'delivery',
+  ])
     if (Number.isSafeInteger(input[k]) && input[k] >= 0) o[k] = input[k]
   for (const k of ['awards', 'missions', 'times'])
     if (input[k] && typeof input[k] === 'object' && !Array.isArray(input[k]))
@@ -204,6 +219,7 @@ export const blockedRide = (x, z, h, places, tilt = 0) =>
   intersects(x, z, h, places, landAt, space, tilt)
 export const solid = (x, z, places) => !landAt(x, z) || space.blocked(x, z, 0.72, places)
 export function rideIsland(r, k, s, dt) {
+  const vehicle = s.fleet?.selected || 0
   const down = k.up ? 1 : k.down ? -1 : 0
   const bad = s.weather === 3,
     wind = s.weather === 4
@@ -214,6 +230,31 @@ export function rideIsland(r, k, s, dt) {
     r.energy = 0
   }
   r.energy = Math.min(1, r.energy + dt * 0.225)
+  if (vehicle >= 3) {
+    // The lowest cruise level clears the tallest lighthouse. Keep the plane
+    // inside the archipelago while allowing it to cross the open sea.
+    if (k.jump) r.high = !r.high
+    r.y += ((r.high ? 9 : 0) - r.y) * (1 - Math.exp(-dt * 2.3))
+    const target = r.dash
+      ? vehicle === 4
+        ? 40
+        : 32
+      : down > 0
+        ? vehicle === 4
+          ? 25
+          : 18
+        : down < 0
+          ? -7
+          : 0
+    r.v += (target - r.v) * (1 - Math.exp(-dt * 3.8))
+    r.turn += (Number(!!k.left) - Number(!!k.right) - r.turn) * (1 - Math.exp(-dt * 8))
+    r.h += r.turn * dt * 1.84
+    r.lean = r.turn * 0.34
+    r.x = Math.max(-53, Math.min(99, r.x + dt * r.v * Math.cos(r.h)))
+    r.z = Math.max(-100, Math.min(50, r.z - dt * r.v * Math.sin(r.h)))
+    r.roll += r.v * dt
+    return
+  }
   if (k.jump && r.y <= 0) {
     r.vy = 8.5
   }
@@ -221,8 +262,12 @@ export function rideIsland(r, k, s, dt) {
   r.y = Math.max(0, r.y + r.vy * dt)
   if (!r.y) r.vy = 0
   const target =
-    (r.dash ? 19 : down > 0 ? 11 : down < 0 ? -5 : 0) + (wind && down ? 1.45 * Math.cos(r.h) : 0)
-  r.v += Math.max(-dt * (bad ? 8 : 17), Math.min(dt * 14, target - r.v))
+    (r.dash ? [19, 23, 26][vehicle] : down > 0 ? [11, 15, 18][vehicle] : down < 0 ? -5 : 0) +
+    (wind && down ? 1.45 * Math.cos(r.h) : 0)
+  r.v += Math.max(
+    -dt * (bad ? 8 : 17 + vehicle * 5),
+    Math.min(dt * (14 + vehicle * 4), target - r.v),
+  )
   r.turn += (Number(!!k.left) - Number(!!k.right) - r.turn) * (1 - Math.exp(-dt * 13))
   drive(r, dt, s.places, blockedRide)
 }
@@ -245,7 +290,7 @@ export function arrive(r, i, places = [1, 1, 1, 1, 1, 1]) {
     const px = x + 5.7 * Math.cos(a),
       pz = z + 5.7 * Math.sin(a)
     if (blockedRide(px, pz, Math.PI - a, places)) continue
-    Object.assign(r, freshRide(), { x: px, z: pz, h: Math.PI - a })
+    Object.assign(r, freshRide(), { x: px, z: pz, h: Math.PI - a, high: false })
     return true
   }
   return false

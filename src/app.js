@@ -18,6 +18,7 @@ import { makeView } from './view.js'
 import { stages, paints } from './course.js'
 import { createGame, newKeys, step, advance, bits, retryCheckpoint } from './physics.js'
 import { music } from './sound.js'
+import { motorClub } from './garage.js'
 
 const $ = (id) => document.getElementById(id)
 const icon = (i) => '<i class="i-' + i + '" aria-hidden="true"></i>'
@@ -114,6 +115,15 @@ const port = expedition({
   },
 })
 const post = postOffice({ panel, start, rating })
+const club = motorClub({
+  render: () => view.render,
+  screen,
+  sound,
+  home,
+  tint: () => paints[data.paint][1],
+  calm: () => prefs.calm,
+  explore: () => port.choose('ride'),
+})
 function audioState() {
   sound.set(data.sound)
   $('audio').innerHTML = icon(data.sound ? 'volume-up-fill' : 'volume-mute-fill')
@@ -348,6 +358,7 @@ const back = () => action('home', tr('主菜单'), 'house-fill')
 const restart = () => action('again', tr('重玩本关'), 'arrow-repeat')
 const menu = () => action('map', tr('选关'), 'map-fill')
 function home(keepRoom = false) {
+  club.reset()
   party.reset()
   port.reset()
   $('notice').hidden = true
@@ -591,7 +602,12 @@ function taleResult() {
               ? tr('桥前先减速，等昨天的自己按下踏板。')
               : tr('跟着小鱼起跳，长按滑翔。'),
       ) +
-      command('again', kind === 'bridge' ? tr('重跑第二圈') : tr('再来一次'), 'arrow-repeat', 'cta') +
+      command(
+        'again',
+        kind === 'bridge' ? tr('重跑第二圈') : tr('再来一次'),
+        'arrow-repeat',
+        'cta',
+      ) +
       row(command('story', tr('特别关卡'), 'stars'), back()),
     false,
   )
@@ -668,7 +684,10 @@ function result() {
       rating(g.starMask) +
       '</div><div class="stats">' +
       [tr('得分'), tr('小鱼'), tr('用时')]
-        .map((n, i) => '<span>' + n + '<b>' + [g.points, g.fish, formatTime(g.ticks)][i] + '</b></span>')
+        .map(
+          (n, i) =>
+            '<span>' + n + '<b>' + [g.points, g.fish, formatTime(g.ticks)][i] + '</b></span>',
+        )
         .join('') +
       '</div>' +
       '<div class="sub">' +
@@ -755,9 +774,10 @@ function more() {
   panel(
     'more',
     tr('更多玩法'),
-    'PICO　/　8.2',
+    'PICO　/　9.0',
     buttons([
       ['start', level() ? tr('继续冒险') : tr('经典冒险'), 'play-fill', tr('五岛闯关')],
+      ['fleet', tr('载具车库'), 'speedometer2', tr('闯关赚贝壳')],
       ['arena', tr('多人竞速'), 'people-fill', tr('2 至 4 人联网')],
       ['studio', tr('创作工坊'), 'pencil-square', tr('编辑与分享赛道')],
       ['daily', tr('每日挑战'), 'sunset-fill', tr('每日同场竞速')],
@@ -774,6 +794,10 @@ function more() {
 }
 let fromPrefs = false
 function choose(a) {
+  if (a === 'port-fleet') {
+    if (port.active || g) home()
+    return club.open()
+  }
   if (a === 'language') {
     fromPrefs = mode === 'prefs'
     return languageMenu(panel)
@@ -886,6 +910,7 @@ $('modal').onclick = (e) => {
 for (let [id, fn] of Object.entries({
   post: post.map,
   explore: () => port.choose('enter'),
+  open9: () => club.open(),
   more,
   party: () => choose('party'),
   story: () => choose('story'),
@@ -972,6 +997,11 @@ addEventListener('keydown', (e) => {
     return
   }
   if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (club.active && !['KeyM', 'KeyF'].includes(e.code)) {
+    if (e.repeat && e.code !== 'Tab') e.preventDefault()
+    else if (club.key(e.code, true)) e.preventDefault()
+    return
+  }
   if (mode === 'film' && e.code === 'Space') {
     e.preventDefault()
     if (!e.repeat) films.pause()
@@ -991,7 +1021,9 @@ addEventListener('keydown', (e) => {
     k = controlsByCode[c]
   if (c === 'Tab' && !$('modal').hidden) {
     const buttons = [
-        ...$('card').querySelectorAll('button:not(:disabled),input:not([hidden]),select:not(:disabled)'),
+        ...$('card').querySelectorAll(
+          'button:not(:disabled),input:not([hidden]),select:not(:disabled)',
+        ),
       ].filter((el) => el.getClientRects().length),
       i = buttons.indexOf(document.activeElement)
     e.preventDefault()
@@ -1022,6 +1054,7 @@ addEventListener('keydown', (e) => {
   if (k) control(k, true)
 })
 addEventListener('keyup', (e) => {
+  if (club.active) return club.key(e.code, false)
   if (mode === 'playing') return party.key(e.code, false)
   if (mode === 'explore') return port.key(e.code, false)
   let k = controlsByCode[e.code]
@@ -1057,6 +1090,7 @@ document.addEventListener('contextmenu', (e) => {
   if (!e.target.closest('a')) e.preventDefault()
 })
 addEventListener('blur', () => {
+  club.blur()
   party.blur()
   port.clear()
   if (!g?.options.online) goPause()
@@ -1065,6 +1099,7 @@ addEventListener('blur', () => {
 document.onvisibilitychange = () => {
   frameTime = 0
   if (document.hidden) {
+    club.blur()
     films.hidden()
     goPause()
   }
@@ -1077,6 +1112,11 @@ addEventListener('resize', () => {
   redraw = true
 })
 function update(dt) {
+  if (club.active) {
+    club.draw(dt)
+    sound.tick(club.playing ? club.game.type : -1)
+    return
+  }
   if (films.active) {
     films.update(dt)
     return
@@ -1137,7 +1177,11 @@ function padInput() {
     if (b === !!padState[i]) continue
     if (b) sound.unlock()
     const c = ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space', 'KeyX', 'KeyE', 'Escape'][i]
-    if (mode === 'explore') port.key(c, b)
+    if (club.active) {
+      if (b && i === 4 && !club.playing)
+        $('fleet9').querySelector('.vShade .vPrimary,.showroom .vPrimary')?.click()
+      else club.key(c, b)
+    } else if (mode === 'explore') port.key(c, b)
     else if (mode === 'playing') party.key(c, b)
     else if (mode === 'game') {
       if (i === 7 && b) goPause()
@@ -1184,6 +1228,7 @@ try {
     if (mode === 'cup' && /^(?:[0-9a-f]{16})$/.test(params.get('baton'))) home()
     if (mode !== 'home') return
     if (
+      club.invite(params) ||
       films.invite(params) ||
       party.invite(params) ||
       solo.invite(params) ||
@@ -1202,6 +1247,7 @@ try {
   requestAnimationFrame(loop)
   if (__DEV__)
     window.debugGame = {
+      club,
       party,
       port,
       harbor,
