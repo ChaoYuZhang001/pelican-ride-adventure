@@ -464,8 +464,8 @@ export function skyway(render, tint, calm) {
   function draw(dt, g, rect) {
     time += dt
     const t = calm && garage ? 0 : time,
-      w = innerWidth,
-      h = innerHeight
+      w = rect?.fullWidth || innerWidth,
+      h = rect?.fullHeight || innerHeight
     cam.clearViewOffset()
     cam.aspect = w / h
     const air = id >= 3

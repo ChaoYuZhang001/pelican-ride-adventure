@@ -1,9 +1,10 @@
+import { gameURL } from './developer.js'
 import { tr, localized, locale } from './i18n.js'
 import { raceWeek, division } from './solo.js'
 import { directory, recommend, searchPlaces } from './regions.js'
 import { command, icon, row, note, read, write } from './postoffice.js'
 import { trackInfo, formatTime, valid, verify } from './replay.js'
-import { api, profile, persist, ready, safeName, problem, homeUrl, paintColor } from './league.js'
+import { api, profile, persist, ready, safeName, problem, paintColor } from './league.js'
 import { copy, alertText } from './menus.js'
 
 const $ = (id) => document.getElementById(id)
@@ -28,7 +29,9 @@ const loadCity = () => localCity(read(slot, ''))?.id || ''
 const tag = () => tr('WORLD TOUR　/　个人周赛')
 const team = () => command('teamcup', tr('城市接力'), 'people-fill')
 const pinned = (c) =>
-  c?.signed ? icon('lock-fill') + tr(' 已锁定至 ') + fmt(c.race.seasonEnd - 1) : tr('首次提交后锁定赛区')
+  c?.signed
+    ? icon('lock-fill') + tr(' 已锁定至 ') + fmt(c.race.seasonEnd - 1)
+    : tr('首次提交后锁定赛区')
 function stats(board, scope, click = true) {
   const city = localCity(board.city)
   return (
@@ -36,8 +39,14 @@ function stats(board, scope, click = true) {
     scopes
       .map((key, i) => {
         const record = board.ranks.find((r) => r.scope === key)
-        const action = click ? ' data-a="sr-tier' + i + '" aria-pressed="' + (scope === key) + '"' : ''
-        const detail = record ? tr('{n} 人', { n: record.total }) : city ? tr('待联网') : tr('待选城市')
+        const action = click
+          ? ' data-a="sr-tier' + i + '" aria-pressed="' + (scope === key) + '"'
+          : ''
+        const detail = record
+          ? tr('{n} 人', { n: record.total })
+          : city
+            ? tr('待联网')
+            : tr('待选城市')
         const label = labels[i]
         const cls = 'tier' + (scope === key ? ' on' : '')
         const element = click ? 'button' : 'div'
@@ -245,10 +254,21 @@ export function personalCup({ panel, start, mode, game, tint }) {
     })
     const options = (items, label = '') =>
       (label ? '<option value="">' + label + '</option>' : '') +
-      items.map((c) => '<option value="' + (c.id || c.code) + '">' + esc(c.name) + '</option>').join('')
+      items
+        .map((c) => '<option value="' + (c.id || c.code) + '">' + esc(c.name) + '</option>')
+        .join('')
     const shortcuts = {
       'zh-TW': ['7101', '7102', '7104', '7106', '8101', '8201', '3301', '3101'],
-      en: ['g5128581', 'g2643743', 'g1880252', 'g1850147', 'g2988507', 'g2147714', '3301', 'g1835848'],
+      en: [
+        'g5128581',
+        'g2643743',
+        'g1880252',
+        'g1850147',
+        'g2988507',
+        'g2147714',
+        '3301',
+        'g1835848',
+      ],
       ja: [
         'g1850147',
         'g1853909',
@@ -367,7 +387,11 @@ export function personalCup({ panel, start, mode, game, tint }) {
             .map((o) =>
               btn(
                 'choose' + o.id,
-                '<b>' + esc(o.name) + '</b><small>' + esc(o.nation + ' · ' + o.province) + '</small>',
+                '<b>' +
+                  esc(o.name) +
+                  '</b><small>' +
+                  esc(o.nation + ' · ' + o.province) +
+                  '</small>',
                 '',
                 'tourMatch',
               ),
@@ -425,7 +449,10 @@ export function personalCup({ panel, start, mode, game, tint }) {
     const fallback = (reason) => {
       if (!current()) return
       setLocating(false)
-      showSelection($('srSearch').value.trim() ? '' : $('srCity').value, reason + tr('，可以手动选择。'))
+      showSelection(
+        $('srSearch').value.trim() ? '' : $('srCity').value,
+        reason + tr('，可以手动选择。'),
+      )
     }
     try {
       if (!navigator.geolocation || !window.isSecureContext) return fallback(tr('此页面无法定位'))
@@ -438,7 +465,11 @@ export function personalCup({ panel, start, mode, game, tint }) {
         },
         (err) =>
           fallback(
-            err.code === 1 ? tr('未授权定位') : err.code === 3 ? tr('定位超时') : tr('暂时无法定位'),
+            err.code === 1
+              ? tr('未授权定位')
+              : err.code === 3
+                ? tr('定位超时')
+                : tr('暂时无法定位'),
           ),
         { enableHighAccuracy: false, maximumAge: 0, timeout: 8500 },
       )
@@ -496,7 +527,9 @@ export function personalCup({ panel, start, mode, game, tint }) {
     if (!e) return
     const v = wait(tr('正在载入骑手回放…'))
     try {
-      const info = await api('solo?' + new URLSearchParams({ rider: e.id, ago, week: board.race.week }))
+      const info = await api(
+        'solo?' + new URLSearchParams({ rider: e.id, ago, week: board.race.week }),
+      )
       if (!active(v)) return
       if (info.run?.track !== board.race.track || !verify(info.run)) throw Error('mismatch')
       play({ ...info, name: safeName(info.name) })
@@ -640,7 +673,7 @@ export function personalCup({ panel, start, mode, game, tint }) {
       return load()
     }
     if (a === 'reload') return load()
-    if (a === 'invite') return copy(homeUrl + '?v=9.0.0#solo=1')
+    if (a === 'invite') return copy(gameURL + '#solo=1')
   }
   function invite(params) {
     if (params.get('solo') !== '1') return false

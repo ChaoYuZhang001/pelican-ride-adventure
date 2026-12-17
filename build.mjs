@@ -10,19 +10,23 @@ const css = (
   read('src/eight.css') +
   read('src/solo.css') +
   read('src/language.css') +
-  read('src/garage.css')
+  read('src/garage.css') +
+  read('src/sharing.css')
 ).replaceAll(
   /asset\(([^)]+)\)/g,
   (_, file) =>
-    'url(data:font/woff2;base64,' + readFileSync('assets/' + file + '.woff2').toString('base64') + ')',
+    'url(data:font/woff2;base64,' +
+    readFileSync('assets/' + file + '.woff2').toString('base64') +
+    ')',
 )
-const notices = ['Three', 'Baloo', 'BootIcons', 'Noto', 'Places']
+const notices = ['Three', 'Baloo', 'BootIcons', 'Noto', 'Places', 'uqr', 'fflate']
   .map((p) => read('licenses/' + p + '.txt'))
   .join('\n\n')
 const js = buildSync({
   entryPoints: ['src/app.js'],
   format: 'iife',
   bundle: true,
+  loader: { '.bin': 'base64' },
   minify: !dev,
   write: false,
   legalComments: 'none',

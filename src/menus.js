@@ -1,10 +1,10 @@
 import { tr, localized } from './i18n.js'
 import { stages } from './course.js'
 import { encodeRide, decodeRide } from './scorecard.js'
+import { developerRide, eventURL, gameURL, compareRun } from './developer.js'
 import { formatTime, trackInfo, normalTrack, dailyTrack, valid } from './replay.js'
 import {
   api,
-  homeUrl,
   profile,
   today,
   board,
@@ -41,7 +41,14 @@ const desc = localized(() => ({
 const fmt = (n) => Number(n).toLocaleString('en-US')
 const ico = (k) => '<i class="i-' + k + '" aria-hidden="true"></i>'
 const btn = (key, text, icon, cl = 'small') =>
-  '<button data-a="lg-' + key + '" class="' + cl + '">' + (icon ? ico(icon) : '') + text + '</button>'
+  '<button data-a="lg-' +
+  key +
+  '" class="' +
+  cl +
+  '">' +
+  (icon ? ico(icon) : '') +
+  text +
+  '</button>'
 const select = (...b) => '<div class="select">' + b.join('') + '</div>'
 const note = (x) => '<p class="leagueNote">' + x + '</p>'
 const avatar = (paint) =>
@@ -74,7 +81,7 @@ export async function copy(text) {
     else window.prompt(tr('请复制这条挑战链接'), text)
   }
 }
-export function createMenus({ panel, start, back, game, mode, paint, watch }) {
+export function createMenus({ panel, start, back, game, mode, paint, watch, poster }) {
   let tab = 'global',
     index = 0,
     track = normalTrack(0),
@@ -121,7 +128,10 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
         ) +
         btn('save', tr('保存'), 'check-lg', 'cta') +
         (profile.posted
-          ? select(btn('invite', tr('邀请好友'), 'plus-lg'), btn('remove', tr('撤下记录'), '', 'soft'))
+          ? select(
+              btn('invite', tr('邀请好友'), 'plus-lg'),
+              btn('remove', tr('撤下记录'), '', 'soft'),
+            )
           : note(tr('首次公开成绩后，就可以邀请好友。'))),
     )
   }
@@ -163,14 +173,17 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
           .join('') +
         '</div>' +
         filters +
-        note((daily ? today().slice(5) + ' · ' + label(track).split(' · ')[1] + '　' : '') + desc[tab]) +
+        note(
+          (daily ? today().slice(5) + ' · ' + label(track).split(' · ')[1] + '　' : '') + desc[tab],
+        ) +
         '<div id="syncStatus" role="status"></div>' +
         '<div id="boardRows" aria-live="polite">' +
         delay() +
         '</div>' +
         '<div id="boardFoot"></div>' +
         (tab === 'global'
-          ? '<button class="soft" data-a="solo">' +
+          ? btn('developer', tr('谁能打败开发者？'), 'flag-fill', 'devInvite') +
+            '<button class="soft" data-a="solo">' +
             ico('trophy-fill') +
             tr('四级个人赛 · 查看同城名次') +
             '</button>'
@@ -374,7 +387,8 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
   function showDuel(rival) {
     readyToRace = rival
     const marker = rival.id ? tr('全球回放') : rival.local ? tr('个人最佳') : tr('练习搭档')
-    const add = rival.id && rival.id !== profile.id && !profile.friends.some((f) => f.id === rival.id)
+    const add =
+      rival.id && rival.id !== profile.id && !profile.friends.some((f) => f.id === rival.id)
     panel(
       'race',
       tr('幽灵竞速'),
@@ -401,13 +415,92 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
         ),
     )
   }
+  function developer() {
+    const dev = developerRide()
+    readyToRace = dev
+    const s = dev.stats
+    panel(
+      'race',
+      tr('谁能打败开发者？'),
+      'PICO  /  AI 01',
+      '<div class="devCard"><div>' +
+        ico('flag-fill') +
+        label(dev.track) +
+        ' · ' +
+        tr('开发者AI') +
+        '</div>' +
+        '<strong>' +
+        tr('{n} 分', { n: fmt(s.score) }) +
+        '</strong>' +
+        '<div>' +
+        ico('stopwatch-fill') +
+        formatTime(s.ticks) +
+        '　' +
+        tr('小鱼') +
+        ' × ' +
+        s.fish +
+        '　' +
+        ico('star-fill').repeat([1, 2, 4].filter((bit) => s.mask & bit).length) +
+        '</div></div>' +
+        note(tr('追逐蓝色的 AI 幽灵。单关得分高者胜，同分比用时。')) +
+        btn('duel', tr('挑战开发者'), 'play-fill', 'cta') +
+        select(
+          btn('watchride', tr('精彩回放'), 'play-fill'),
+          btn('poster', tr('分享战绩图'), 'share-fill'),
+        ) +
+        select(
+          btn('copyride', tr('复制链接'), 'link-45deg', 'soft'),
+          btn('devboard', tr('本关高分榜'), 'trophy-fill', 'soft'),
+        ),
+    )
+  }
+  async function devboard() {
+    const dev = developerRide()
+    const clock = ++seq
+    panel(
+      'race',
+      tr('本关高分榜'),
+      label(dev.track),
+      '<div id="devRows">' +
+        delay() +
+        '</div>' +
+        note(tr('展示本关前 30 名和你的名次，奖杯代表打败了开发者 AI。')) +
+        btn('developer', tr('挑战开发者'), 'flag-fill', 'cta'),
+    )
+    const list = $('devRows')
+    try {
+      const data = await board('score', dev.track)
+      if (seq !== clock || !list.isConnected) return
+      list.innerHTML = data.entries.length
+        ? data.entries
+            .map(
+              (row) =>
+                '<div class="devRow"><span>#' +
+                row.position +
+                '</span><strong>' +
+                safeName(row.name) +
+                '</strong><b>' +
+                fmt(row.score) +
+                '</b><small>' +
+                formatTime(row.ticks) +
+                '</small>' +
+                (compareRun(row, dev.stats) > 0 ? ico('trophy-fill') : '') +
+                '</div>',
+            )
+            .join('')
+        : note(tr('等待第一位骑手'))
+    } catch {
+      if (list.isConnected) list.innerHTML = btn('devboard', tr('重新加载'), 'arrow-repeat')
+    }
+  }
   function showRide(ride) {
     if (!ride) return alertText(tr('分享的回放无法读取。'))
     readyToRace = ride
     const { score, mask, fish, ticks } = ride.stats
     const stars = [1, 2, 4]
       .map(
-        (bit) => '<i class="i-star-fill' + (mask & bit ? ' earned' : '') + '" aria-hidden="true"></i>',
+        (bit) =>
+          '<i class="i-star-fill' + (mask & bit ? ' earned' : '') + '" aria-hidden="true"></i>',
       )
       .join('')
     panel(
@@ -442,6 +535,7 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
         '</div>' +
         note(tr('本机已按回放验算单关成绩。实时名次请看全球榜。')) +
         btn('duel', tr('开始追逐'), 'play-fill', 'cta') +
+        btn('poster', tr('分享战绩图'), 'share-fill', 'shareImage10') +
         select(
           btn('watchride', tr('精彩回放'), 'clock-fill'),
           btn('board-global', tr('全球榜'), 'trophy-fill'),
@@ -588,6 +682,19 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
       }
       if (a.startsWith('best-')) return getDuel({ id: viewed, board: 'score', track: a.slice(5) })
       switch (a) {
+        case 'developer':
+          return developer()
+        case 'devboard':
+          return devboard()
+        case 'poster':
+          return poster({ ride: readyToRace })
+        case 'myimage': {
+          const ride = decodeRide(
+            encodeRide({ name: profile.name, paint: paint(), run: game().trace }),
+          )
+          if (!ride) return alertText(tr('分享的回放无法读取。'))
+          return poster({ ride, versus: game().duel?.developer })
+        }
         case 'go':
           return start(trackInfo(track).index, { day: trackInfo(track).day, open: true })
         case 'duel':
@@ -622,9 +729,11 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
         case 'rivalcard':
           return showRide(decodeRide(encodeRide(readyToRace)))
         case 'watchride':
-          return watch(readyToRace.run)
+          return watch(readyToRace.run, readyToRace.developer ? developer : null)
         case 'copyride':
-          return copy(homeUrl + '?v=9.0.0#ride=' + encodeRide(readyToRace))
+          return copy(
+            readyToRace.developer ? eventURL : gameURL + '#ride=' + encodeRide(readyToRace),
+          )
         case 'share':
           return share(game())
         case 'copy':
@@ -654,7 +763,8 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
               tr(
                 '将从云端删除此骑手的昵称、成绩、个人赛赛区和记录、城市接力记录、参与的整队接力、工坊作品和公开回放。保留本机游戏进度。',
               ),
-            ) + select(btn('personal', tr('取消'), 'x-lg'), btn('erase', tr('确认撤下'), 'check-lg')),
+            ) +
+              select(btn('personal', tr('取消'), 'x-lg'), btn('erase', tr('确认撤下'), 'check-lg')),
           )
         case 'personal':
           return openProfile()
@@ -670,6 +780,7 @@ export function createMenus({ panel, start, back, game, mode, paint, watch }) {
   function inviteFromURL() {
     if (mode() !== 'home') return
     const q = new URLSearchParams(location.hash.slice(1))
+    if (q.get('challenge') === '1') return developer()
     if (q.has('ride')) return showRide(decodeRide(q.get('ride')))
     if (q.get('rank') === 'global') return leaderboard('global')
     const r = parseInvite(location.hash)

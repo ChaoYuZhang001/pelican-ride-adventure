@@ -56,7 +56,7 @@ const modeTouch = () => document.body.classList.contains('touch')
 const dirKey = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }
 const upKey = ['ArrowUp', 'KeyW', 'Space']
 const extraKey = ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyE']
-export function motorClub({ render, screen, sound, home, tint, calm, explore }) {
+export function motorClub({ render, screen, sound, home, tint, calm, explore, poster }) {
   const root = $('fleet9')
   let scene = null,
     run = null,
@@ -454,6 +454,7 @@ export function motorClub({ render, screen, sound, home, tint, calm, explore }) 
     if (next) ctas += btn('next', icon('arrow-right') + tr('下一关'), ctas ? 'vAlt' : 'vPrimary')
     if (!ctas || !next)
       ctas += btn('retry', icon('arrow-repeat') + tr('再来一次'), ctas ? 'vAlt' : 'vPrimary')
+    if (won) ctas += btn('poster', icon('share-fill') + tr('分享战绩图'), 'vAlt')
     ctas += btn('shop', icon('speedometer2') + tr('返回车库'), 'vAlt')
     overlay(
       won
@@ -475,6 +476,19 @@ export function motorClub({ render, screen, sound, home, tint, calm, explore }) 
     if (k === 'shop') return open(selected)
     if (k === 'pause') return pause()
     if (run) {
+      if (k === 'poster' && receipt)
+        return poster({
+          rally: {
+            id: route,
+            model: models()[selected],
+            title: titles()[route],
+            stars: receipt.stars,
+            rings: run.rings,
+            count: run.count,
+            ticks: run.ticks,
+            pay: receipt.pay,
+          },
+        })
       if (k === 'retry') return start(route, run.trial)
       if (k === 'next' && receipt) return start(route + 1)
       if (k === 'offer' && receipt && wallet.fleet.owned + 1 < fleet.length)

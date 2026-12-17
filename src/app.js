@@ -12,13 +12,15 @@ import { multiplayer } from './arena.js'
 import { workshopUI } from './studio.js'
 import { postOffice, rank, progress } from './postoffice.js'
 import { createMenus, alertText } from './menus.js'
-import { formatTime } from './replay.js'
+import { formatTime, valid } from './replay.js'
 import { setupRace, raceStep, profile, keep, today } from './league.js'
 import { makeView } from './view.js'
 import { stages, paints } from './course.js'
 import { createGame, newKeys, step, advance, bits, retryCheckpoint } from './physics.js'
 import { music } from './sound.js'
 import { motorClub } from './garage.js'
+import { compareRun } from './developer.js'
+import { imageStudio } from './sharing.js'
 
 const $ = (id) => document.getElementById(id)
 const icon = (i) => '<i class="i-' + i + '" aria-hidden="true"></i>'
@@ -65,8 +67,13 @@ let g = null,
   key = newKeys(),
   savedFocus
 const sound = music()
+const studio10 = imageStudio(() => view.render)
 const league = createMenus({
-  watch: (run) => films.open({ ...run, spray: [] }, true),
+  poster: studio10.open,
+  watch: (run, returnToChallenge) => {
+    films.open({ ...run, spray: [] }, true, returnToChallenge)
+    if (returnToChallenge) view.paint(paints[1][1])
+  },
   panel,
   start,
   back: () => screen('home'),
@@ -116,6 +123,7 @@ const port = expedition({
 })
 const post = postOffice({ panel, start, rating })
 const club = motorClub({
+  poster: studio10.open,
   render: () => view.render,
   screen,
   sound,
@@ -155,7 +163,18 @@ function hud() {
         : delta > 0
           ? tr('你领先 ') + delta.toFixed(1) + ' m'
           : tr('你落后 ') + (-delta).toFixed(1) + ' m'
-    val($('vs'), g.duel.name + ' · ' + (g.duel.game.phase === 'finish' ? tr('已抵达') : diff))
+    val(
+      $('vs'),
+      g.duel.scoreRace
+        ? tr('得分') +
+            ' ' +
+            g.points +
+            ' / ' +
+            g.duel.stats.score +
+            ' · AI ' +
+            formatTime(g.duel.stats.ticks)
+        : g.duel.name + ' · ' + (g.duel.game.phase === 'finish' ? tr('已抵达') : diff),
+    )
   }
   if ($('stars').dataset.mask !== String(g.starMask)) {
     $('stars').dataset.mask = g.starMask
@@ -663,19 +682,27 @@ function result() {
             true,
           )
   const diff = g.duel ? g.ticks - g.duel.run.frames : 0
+  const target = g.duel?.scoreRace ? g.duel.stats : null
+  const margin = target ? compareRun({ score: g.points, ticks: g.ticks }, target) : 0
   const title = !win
     ? tr('再试一次')
-    : g.duel
-      ? diff === 0
-        ? tr('同时抵达！')
-        : diff < 0
-          ? tr('超越对手！')
-          : tr('完成追逐！')
-      : g.map.day
-        ? tr('今日挑战完成！')
-        : last && !special
-          ? tr('五岛冒险完成！')
-          : tr('成功抵达！')
+    : target
+      ? margin > 0
+        ? tr('打败开发者！')
+        : margin === 0
+          ? tr('不分胜负')
+          : tr('挑战完成')
+      : g.duel
+        ? diff === 0
+          ? tr('同时抵达！')
+          : diff < 0
+            ? tr('超越对手！')
+            : tr('完成追逐！')
+        : g.map.day
+          ? tr('今日挑战完成！')
+          : last && !special
+            ? tr('五岛冒险完成！')
+            : tr('成功抵达！')
   panel(
     'result',
     title,
@@ -691,30 +718,38 @@ function result() {
         .join('') +
       '</div>' +
       '<div class="sub">' +
-      (win && g.duel
-        ? diff === 0
-          ? tr('不分胜负')
-          : (diff < 0 ? tr('领先 ') : tr('落后 ')) +
-            g.duel.name +
-            ' ' +
-            (Math.abs(diff) / 120).toFixed(2) +
-            tr(' 秒')
-        : win && g.map.day
-          ? g.personalBest
-            ? tr('本机最快！')
-            : tr('刷新纪录，挑战每日榜')
-          : win
-            ? newColor
-              ? tr('解锁新配色 · ') + newColor
-              : special
-                ? tr('挑战本关最佳成绩，和其他骑手一较高下')
-                : last
-                  ? tr('海风重归平静。你已集齐 ') + sum() + tr(' / 15 颗海星！')
-                  : tr('下一站 · ') + stages[s + 1].name
-            : tr('沿着鱼群起跳，长按滑翔跨过断桥。')) +
+      (win && target && g.points !== target.score
+        ? (g.points > target.score ? tr('领先 ') : tr('落后 ')) +
+          tr('{n} 分', { n: Math.abs(g.points - target.score) })
+        : win && g.duel
+          ? diff === 0
+            ? target
+              ? tr('开发者AI') + ' · ' + formatTime(target.ticks)
+              : tr('不分胜负')
+            : (diff < 0 ? tr('领先 ') : tr('落后 ')) +
+              g.duel.name +
+              ' ' +
+              (Math.abs(diff) / 120).toFixed(2) +
+              tr(' 秒')
+          : win && g.map.day
+            ? g.personalBest
+              ? tr('本机最快！')
+              : tr('刷新纪录，挑战每日榜')
+            : win
+              ? newColor
+                ? tr('解锁新配色 · ') + newColor
+                : special
+                  ? tr('挑战本关最佳成绩，和其他骑手一较高下')
+                  : last
+                    ? tr('海风重归平静。你已集齐 ') + sum() + tr(' / 15 颗海星！')
+                    : tr('下一站 · ') + stages[s + 1].name
+              : tr('沿着鱼群起跳，长按滑翔跨过断桥。')) +
       '</div>' +
       '</div><div class="roundActions">' +
       (win ? '<div id="postbox">' + league.postUI(g) + '</div>' : '') +
+      (win && !g.map.day && !g.unranked && valid(g.trace)
+        ? command('lg-myimage', tr('分享战绩图'), 'share-fill', 'shareImage10')
+        : '') +
       next +
       '<div class="select">' +
       (win && special ? menu() : restart()) +
@@ -774,7 +809,7 @@ function more() {
   panel(
     'more',
     tr('更多玩法'),
-    'PICO　/　9.0',
+    'PICO　/　9.1',
     buttons([
       ['start', level() ? tr('继续冒险') : tr('经典冒险'), 'play-fill', tr('五岛闯关')],
       ['fleet', tr('载具车库'), 'speedometer2', tr('闯关赚贝壳')],
@@ -911,6 +946,7 @@ for (let [id, fn] of Object.entries({
   post: post.map,
   explore: () => port.choose('enter'),
   open9: () => club.open(),
+  dev10: () => choose('lg-developer'),
   more,
   party: () => choose('party'),
   story: () => choose('story'),
@@ -980,6 +1016,7 @@ function control(k, down) {
   } else key[k] = down
 }
 addEventListener('keydown', (e) => {
+  if (studio10.active) return
   if (e.isComposing || e.keyCode === 229) return
   if (mode === 'solo' && ['SELECT', 'INPUT'].includes(e.target.tagName) && e.code !== 'Tab') {
     if (e.code === 'Escape' && e.target.tagName === 'INPUT') solo.choose('back')
@@ -1054,6 +1091,7 @@ addEventListener('keydown', (e) => {
   if (k) control(k, true)
 })
 addEventListener('keyup', (e) => {
+  if (studio10.active) return
   if (club.active) return club.key(e.code, false)
   if (mode === 'playing') return party.key(e.code, false)
   if (mode === 'explore') return port.key(e.code, false)
@@ -1087,7 +1125,7 @@ $('view').onpointerup = $('view').onpointercancel = () => {
   if (!touch()) control('jump', false)
 }
 document.addEventListener('contextmenu', (e) => {
-  if (!e.target.closest('a')) e.preventDefault()
+  if (!e.target.closest('a,#shareStudio')) e.preventDefault()
 })
 addEventListener('blur', () => {
   club.blur()
@@ -1154,6 +1192,7 @@ addEventListener('gamepadconnected', () => {
   alertText(tr('已连接手柄'))
 })
 function padInput() {
+  if (studio10.active) return
   if (!padUsed || !navigator.getGamepads) return
   const pad = Array.from(navigator.getGamepads()).find(Boolean)
   const axis = (i) => pad?.axes?.[i] || 0

@@ -1,10 +1,20 @@
-# 鹈鹕骑行大冒险 9.0.0 · Pelican Ride Adventure
+# 鹈鹕骑行大冒险 9.1.0 · Pelican Ride Adventure
 
-[**点击开始游戏**](https://pelican.caotaihub.com/?v=9.0.0) · [载具车库](https://pelican.caotaihub.com/?v=9.0.0#garage=1) · [直达全球榜](https://pelican.caotaihub.com/?v=9.0.0#rank=global) · [GitHub Pages 备用入口](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=9.0.0)
+[**点击开始游戏**](https://pelican.caotaihub.com/?v=9.1.0) · [载具车库](https://pelican.caotaihub.com/?v=9.1.0#garage=1) · [直达全球榜](https://pelican.caotaihub.com/?v=9.1.0#rank=global) · [GitHub Pages 备用入口](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=9.1.0)
 
 和皮可骑过海上木桥，带小企鹅去寻找海星。傍晚回到自己的岛上盖一座天文台，或者叫上朋友，来一场海滩足球。
 
 [![鹈鹕骑行大冒险游戏封面](assets/cover.jpg)](https://pelican.caotaihub.com/)
+
+## 9.1 · [谁能打败开发者？](https://pelican.caotaihub.com/?v=9.1.0#challenge=1)
+
+首页点活动名，直接挑战樱花水镇。开发者 AI 在 25.05 秒内收齐 88 条小鱼和 3 颗海星，满血得到 **4,790 分**。看「精彩回放」可以研究每一次跳跃与冲刺。单关得分高者胜，同分比用时，精确到 1/120 秒，两项相同则平局。
+
+「本关高分榜」列出樱花水镇前 30 名与自己的公开名次。超过开发者 AI 的骑手会获得奖杯标记。AI 只作为本机回放参赛，没有玩家账号，也不占榜单名次。未联网时可以照常挑战、查看 AI 回放并制作战绩图。
+
+在挑战页、经典战绩卡、经典关卡完整通关或载具正式闯关结算页点「分享战绩图」，选择朋友圈方图、群聊 4∶5、抖音 9∶16、小红书 3∶4 或 B 站 16∶9。可以切换二维码、保存 PNG、复制配文或链接。浏览器支持时还可以复制图片、打开系统分享菜单。移动端可长按预览图保存，然后在目标应用中发布。
+
+所有图片都在本机生成。挑战图的二维码打开活动，载具图打开车库。普通经典战绩图的二维码和链接包含昵称、配色、关卡及按键回放。回放过长时二维码打开游戏首页，完整回放可复制链接。关闭二维码会同时隐藏图片上的网址。复制配文仍会附上链接。
 
 ## 9.0 · 从单车到火箭
 
@@ -49,7 +59,7 @@
 
 8.0.1 修复了自由骑行穿墙、树木和桥栏碰撞、镜头遮挡、鲸背断桥重叠、坡面车轮接触和派对拥挤问题。原有本地存档继续有效。
 
-## [四级个人赛](https://pelican.caotaihub.com/?v=9.0.0#solo=1)
+## [四级个人赛](https://pelican.caotaihub.com/?v=9.1.0#solo=1)
 
 从首页「四级赛事」、排行榜或竞速码头进入。选择参赛城市，骑完本周赛道，点击「提交成绩，查看四榜」。同一条经过回放验算的成绩同时计入全球、全国、全省、全市四个榜单。点击名次卡可切换榜单，也能挑战其他骑手的公开回放。
 
@@ -153,6 +163,8 @@ npm run build
 - `src/rider.js` 通过曲柄、链条传动和双段逆向运动学协调踩踏动作。
 - `src/view.js`、`src/backdrop.js`、`src/track.js` 与 `src/actors.js` 生成三维场景及视觉效果。
 - `src/sound.js` 使用 Web Audio 生成配乐和音效。
+- `src/developer.js` 保存开发者挑战的按键记录。`src/sharing.js`、`src/poster.js`、`src/artwork.js` 和 `src/print.js` 用 Three.js 离屏渲染、uqr 矩阵和 PNG 编码生成战绩图。游戏不需要连接外部图片或字体服务。
+- `assets/poster.bin` 是字体子集生成的字形透明度数据。仅在更换字体或图中文字时，安装 Python 的 Pillow 和 `fonttools[woff]` 后运行 `python poster-font.py`。
 - `src/replay.js` 定义输入记录、播放和验算。客户端和 Worker 复用同一套物理逻辑。
 - `src/personal.js`、`src/solo.js`、`src/regions.js` 和 `server/solo.js` 负责四级个人赛、城市选择、回放验算和排名。
 - `src/league.js` 和 `src/menus.js` 负责排行榜、骑手身份和挑战分享。`src/transport.js` 处理网络切换，`src/scorecard.js` 负责单关战绩链接。
@@ -165,7 +177,7 @@ npm run build
 
 复制此项目时请使用自己的数据库和网址。使用 Wrangler 4 登录 Cloudflare，再运行 `npx wrangler d1 create pelican-ride-league`。把返回的数据库 ID 填到 `wrangler.jsonc` 的 DB 绑定里，将 `server/worker.js` 的 site 和允许的游戏来源改为自己的站点源。在 `wrangler.jsonc` 里替换或删除自定义域名 routes，只把要公开的游戏网页放进 dist。保留 `ROOMS` 和 `PARTIES` 绑定及对应的 `v5-room` 和 `v8-party` 迁移。D1 建表脚本可在旧版数据库上再次执行，增加个人赛、城市赛与接力表。
 
-在 `src/transport.js` 中替换 gameOrigin 和备用服务网址，保留接口的 `/v2` 路径。将 `src/league.js` 中 homeUrl 的 GitHub Pages 地址改为自己的网址。
+在 `src/transport.js` 中替换 gameOrigin 和备用服务网址，保留接口的 `/v2` 路径。挑战、战绩及邀请的地址均使用 gameOrigin。
 
 ```sh
 npm run build

@@ -25,7 +25,8 @@ const nameOf = (c) => {
   )
 }
 export function cinema({ panel, screen, view, sound, home, game, back }) {
-  let clip = null,
+  let returnToChallenge = null,
+    clip = null,
     films = null,
     time = 0,
     reel = null,
@@ -53,7 +54,7 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
     panel(
       'cinema',
       source ? tr('好友的骑行片段') : tr('骑行放映室'),
-      'PICO FILMS　/　8.2',
+      'PICO FILMS　/　9.1',
       (clip
         ? '<div class="ribbon8"><b>' +
           icon('bicycle') +
@@ -82,12 +83,14 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
         ),
     )
   }
-  function open(local = null, shared = false) {
+  function open(local = null, shared = false, challenge = null) {
+    returnToChallenge = challenge
     source = shared
     ret = !!local && !shared
     preview = null
     clip = local || read(key, null)
     if (clip && (!clipInfo(clip) || !sequence(clip))) clip = null
+    if (clip && returnToChallenge) return play('full')
     menu()
   }
   function stopRecorder(cancel = false) {
@@ -142,6 +145,12 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
     reel = null
     paused = recording = false
     $('film8').hidden = true
+    if (returnToChallenge) {
+      const done = returnToChallenge
+      returnToChallenge = null
+      home()
+      return done()
+    }
     if (ret && game()) {
       view().setup(game())
       view().draw(0)
@@ -163,7 +172,13 @@ export function cinema({ panel, screen, view, sound, home, game, back }) {
     screen('film')
     for (const id of ['home', 'utility', 'hud', 'profile']) $(id).hidden = true
     $('film8').hidden = false
-    $('filmText').textContent = recording ? tr('正在录制') : full ? tr('全程回放') : tr('精彩回放')
+    $('filmText').textContent = returnToChallenge
+      ? tr('开发者AI') + ' · ' + formatTime(clip.frames)
+      : recording
+        ? tr('正在录制')
+        : full
+          ? tr('全程回放')
+          : tr('精彩回放')
     $('holdFilm').hidden = recording
     $('holdFilm').firstElementChild.className = 'i-pause-fill'
     update(0)

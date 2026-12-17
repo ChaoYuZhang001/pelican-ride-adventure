@@ -18,7 +18,7 @@ export function settings({ panel, data, apply }) {
     panel(
       'prefs',
       tr('骑行设置'),
-      'SETTINGS　/　9.0',
+      'SETTINGS　/　9.1',
       '<div class="shop8">' +
         command(
           'language',

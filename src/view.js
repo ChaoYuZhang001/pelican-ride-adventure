@@ -75,7 +75,14 @@ export function makeView() {
   sun.position.set(7, 13, 5)
   sun.target.position.set(0, 1.63, 0)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 0.1, far: 33 })
+  Object.assign(sun.shadow.camera, {
+    left: -10,
+    right: 10,
+    top: 10,
+    bottom: -10,
+    near: 0.1,
+    far: 33,
+  })
   sun.shadow.mapSize.setScalar(innerWidth < 700 ? 1024 : 1536)
   sun.shadow.bias = -0.00025
   sun.shadow.normalBias = 0.018
@@ -186,7 +193,8 @@ export function makeView() {
     if (ghost) ghost.rig.visible = false
     for (const rider of peloton) rider.rig.visible = false
     if (g?.options.online)
-      while (peloton.length < g.options.online.peers.length) peloton.push(createGhost(peloton.length))
+      while (peloton.length < g.options.online.peers.length)
+        peloton.push(createGhost(peloton.length))
     world = group(scene)
     let map = g ? g.map : course(0)
     land = backdrop(world, map.index, home)
@@ -246,10 +254,12 @@ export function makeView() {
     }
     let targetX, targetY, elevation, az, r
     if (home) {
-      r = narrow ? Math.max(18.94, 8.21 / cam.aspect) : Math.max(10.47, 14.02 / cam.aspect)
+      r = narrow
+        ? Math.max(innerHeight < 675 ? 23.6 : 19.46, 8.21 / cam.aspect)
+        : Math.max(10.47, 14.02 / cam.aspect)
       az = 0.29 + 0.057 * sin(t * 0.46)
       elevation = 0.126 + 0.009 * sin(t * 0.61)
-      targetY = narrow ? 2.56 : 2.25
+      targetY = narrow ? (innerHeight < 675 ? 1.78 : 2.36) : 2.25
       targetX = narrow ? 0.08 : -Math.min(4.35, r * 0.115 * cam.aspect)
     } else {
       const rush = g.boost > 0 ? 1 : 0
@@ -422,11 +432,18 @@ function effects(scene) {
       spawn(84, 0, 5, palette, 9, 0.217, 2.8)
       confetti = 1.63
     }
-    if (kind === 'jump' || kind === 'land') spawn(8, -0.2, 0.23, [0xffffff, 0xffd398], 2, 0.114, 0.74)
+    if (kind === 'jump' || kind === 'land')
+      spawn(8, -0.2, 0.23, [0xffffff, 0xffd398], 2, 0.114, 0.74)
     if (kind === 'wind' || kind === 'dash') spawn(18, -0.4, 0.43, [0x90faff, 0xffffff], 5, 0.173)
     if (kind === 'splash') spawn(42, 0.9, -1.9, [0x6ad4ff, 0xffffff], 9, 0.266)
     if (kind === 'hurt') spawn(17, 0.9, 1.89, [0xffb214, 0xf75c36], 4, 0.19)
-    if (kind === 'fish' || kind === 'star' || kind === 'heart' || kind === 'spark' || kind === 'pop')
+    if (
+      kind === 'fish' ||
+      kind === 'star' ||
+      kind === 'heart' ||
+      kind === 'spark' ||
+      kind === 'pop'
+    )
       spawn(
         kind === 'fish' ? 6 : 24,
         o.x - g.x,
