@@ -10,6 +10,70 @@ export const colors = [0xe94031, 0x1673ed, 0xff9b05, 0x7536cf]
 export const botNames = ['泡芙', '小北', '珊瑚', '咸鱼']
 const limit = (a, b) => Math.max(-b, Math.min(b, a))
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+export const riderRadius = 1.39
+const touchBall = 1.8
+// Solve contacts together so one impact cannot push another pair through the rail.
+// Apply the same constraints to interpolated frames on the client.
+export function separate(players, kind, q, b = null) {
+  let gap = 0
+  for (let pass = 0; pass < 26; pass++) {
+    gap = 0
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i]
+      for (let j = i + 1; j < players.length; j++) {
+        const other = players[j],
+          x = p.x - other.x,
+          z = p.z - other.z,
+          d = Math.hypot(x, z),
+          over = 2 * riderRadius - d
+        if (over <= 0) continue
+        const nx = d ? x / d : i % 2 ? 1 : -1,
+          nz = d ? z / d : 0
+        const f = 0.501 * over
+        p.x += nx * f
+        p.z += nz * f
+        other.x -= nx * f
+        other.z -= nz * f
+        gap = Math.max(gap, over)
+      }
+    }
+    for (const p of players) {
+      if (kind === 2) {
+        const x = p.x - q.x,
+          z = p.z - q.z
+        const l = Math.hypot(x / 4.59, z / 3.39)
+        if (l < 1) {
+          const a = Math.atan2(z / 3.39, x / 4.59)
+          p.x = q.x + 4.59 * Math.cos(a)
+          p.z = q.z + 3.39 * Math.sin(a)
+          gap = Math.max(gap, 1 - l)
+        }
+      }
+      if (kind === 1 && b && !b.goal) {
+        const x = p.x - b.x,
+          z = p.z - b.z,
+          d = Math.hypot(x, z)
+        if (d < touchBall) {
+          const sign = p.i % 2 ? 1 : -1
+          const ax = d ? x / d : sign,
+            az = d ? z / d : 0
+          const push = touchBall - d
+          p.x += ax * push * 0.64
+          p.z += az * push * 0.64
+          b.x = limit(b.x - ax * push * 0.36, 12.24)
+          b.z = limit(b.z - az * push * 0.36, 6.61)
+          gap = Math.max(gap, push)
+        }
+      }
+      const oldX = p.x,
+        oldZ = p.z
+      p.x = limit(p.x, 11.03)
+      p.z = limit(p.z, 5.61)
+      gap = Math.max(gap, Math.abs(p.x - oldX), Math.abs(p.z - oldZ))
+    }
+    if (gap < 0.00025) break
+  }
+}
 const newBall = () => ({ x: 0, z: 0, u: 0, v: 0, cool: 0, goal: 0, who: -1 })
 function spawn(s, i) {
   const n = (s.seed = (Math.imul(1664525, s.seed) + 1013904223) >>> 0)
@@ -74,7 +138,7 @@ export function assist(s, p) {
       x = -6.8 * team + b.x * 0.34
       z = b.z * 0.59
     }
-    act = lead < 1.96 && ((b.x - p.x) * team > -0.06 || b.x * team < -10.4)
+    act = lead < 2.36 && ((b.x - p.x) * team > -0.06 || b.x * team < -10.4)
   } else {
     const q = s.boss,
       a = i * 1.57 + 0.24 * Math.sin((s.tick + i * 52) * 0.027)
@@ -103,8 +167,8 @@ export function advanceParty(s, inputs = []) {
     return
   }
   if (k === 2) {
-    q.x = 4.7 * Math.sin(s.tick * 0.012)
-    q.z = 2.4 * Math.sin(s.tick * 0.017)
+    q.x = 4.15 * Math.sin(s.tick * 0.012)
+    q.z = 1.78 * Math.sin(s.tick * 0.017)
     q.pulse = s.tick % 264
     q.radius = q.pulse < 170 ? 0 : Math.min(5.8, (q.pulse - 170) * 0.115)
     q.flash = Math.max(0, q.flash - 1)
@@ -161,7 +225,7 @@ export function advanceParty(s, inputs = []) {
     p.roll += Math.hypot(p.u, p.v) / 21.24
     if (!k)
       for (let f of s.fish) {
-        if (!f.t && distance(f, p) < 1.18) {
+        if (!f.t && distance(f, p) < 1.6) {
           p.points += f.value
           f.t = 72
           p.fire = 10
@@ -174,10 +238,6 @@ export function advanceParty(s, inputs = []) {
         p.u = ((p.x - q.x) / dist) * 22
         p.v = ((p.z - q.z) / dist) * 22
       }
-      if (dist < 2.75) {
-        p.x = q.x + ((p.x - q.x) / dist) * 2.75
-        p.z = q.z + ((p.z - q.z) / dist) * 2.75
-      }
       if (p.fire) p.h = Math.atan2(p.z - q.z, q.x - p.x)
     }
   }
@@ -185,14 +245,9 @@ export function advanceParty(s, inputs = []) {
     for (let b of s.players) {
       if (a.i >= b.i) continue
       const d = distance(a, b) || 0.01
-      if (d > 1.3) continue
+      if (d > 2 * riderRadius) continue
       const dx = (a.x - b.x) / d,
         dz = (a.z - b.z) / d
-      const f = (1.3 - d) * 0.51
-      a.x += dx * f
-      b.x -= dx * f
-      a.z += dz * f
-      b.z -= dz * f
       if (a.burst && !b.burst && !b.stun) {
         b.stun = 16
         b.u = -dx * 14
@@ -205,10 +260,7 @@ export function advanceParty(s, inputs = []) {
       }
     }
   }
-  for (let p of s.players) {
-    p.x = limit(p.x, 11.75)
-    p.z = limit(p.z, 6.35)
-  }
+  separate(s.players, k, q)
   if (!k)
     s.fish.forEach((f, i) => {
       if (f.t && !--f.t) s.fish[i] = spawn(s, i)
@@ -217,7 +269,7 @@ export function advanceParty(s, inputs = []) {
     b.cool = Math.max(0, b.cool - 1)
     for (let p of s.players) {
       const d = distance(b, p) || 0.001
-      if (!b.cool && d < 1.37) {
+      if (!b.cool && d < touchBall + 0.05) {
         b.u = ((b.x - p.x) / d) * 5.2 + p.u * 0.81
         b.v = ((b.z - p.z) / d) * 5.2 + p.v * 0.81
         b.who = p.i
@@ -228,18 +280,19 @@ export function advanceParty(s, inputs = []) {
     b.v *= 0.991
     b.x += b.u / 60
     b.z += b.v / 60
-    if (Math.abs(b.z) > 6.65) {
+    if (Math.abs(b.z) > 6.47) {
       b.v *= -0.88
-      b.z = limit(b.z, 6.65)
+      b.z = limit(b.z, 6.47)
     }
+    separate(s.players, k, q, b)
     if (Math.abs(b.x) > 12.22) {
-      if (Math.abs(b.z) < 2.72) {
+      if (Math.abs(b.z) < 2.19) {
         const team = b.x > 0 ? 0 : 1
         s.score[team]++
         b.goal = 76
         if (b.who >= 0 && b.who % 2 === team) s.players[b.who].points++
       } else {
-        b.x = limit(b.x, 12.22)
+        b.x = limit(b.x, 11.88)
         b.u *= -0.85
       }
     }

@@ -1,3 +1,4 @@
+import { trees, footprint, intersects, drive } from './shore.js'
 // Public island coordinates are in world units. All save data remains device-local.
 export const poi = [
   ['潮汐邮局', 0, 0, 'envelope-fill', '开始海岛邮路'],
@@ -201,11 +202,11 @@ export const freshRide = () => ({
   lean: 0,
   turn: 0,
 })
-export const solid = (x, z, places) => {
-  if (!landAt(x, z)) return true
-  if (poi.some(([, a, b], i) => Math.hypot(a - x, b - z) < (i === 9 ? 1.35 : 2.25))) return true
-  return plots.some(([a, b], i) => places[i] !== -1 && Math.hypot(x - a, z - b) < 2.05)
-}
+export const forest = trees(islands, coast, poi, gems, plots)
+export const space = footprint(poi, plots, forest)
+export const blockedRide = (x, z, h, places, tilt = 0) =>
+  intersects(x, z, h, places, landAt, space, tilt)
+export const solid = (x, z, places) => !landAt(x, z) || space.blocked(x, z, 0.72, places)
 export function rideIsland(r, k, s, dt) {
   const down = k.up ? 1 : k.down ? -1 : 0
   const bad = s.weather === 3,
@@ -227,17 +228,7 @@ export function rideIsland(r, k, s, dt) {
     (r.dash ? 19 : down > 0 ? 11 : down < 0 ? -5 : 0) + (wind && down ? 1.45 * Math.cos(r.h) : 0)
   r.v += Math.max(-dt * (bad ? 8 : 17), Math.min(dt * 14, target - r.v))
   r.turn += (Number(!!k.left) - Number(!!k.right) - r.turn) * (1 - Math.exp(-dt * 13))
-  r.h += r.turn * dt * (2.32 - Math.abs(r.v) * 0.042)
-  r.lean = r.turn * r.v * 0.019
-  const dx = r.v * dt * Math.cos(r.h),
-    dz = -r.v * dt * Math.sin(r.h)
-  const oldX = r.x,
-    oldZ = r.z
-  if (!solid(r.x + dx, r.z, s.places)) r.x += dx
-  if (!solid(r.x, r.z + dz, s.places)) r.z += dz
-  const moved = Math.hypot(r.x - oldX, r.z - oldZ)
-  if (!moved) r.v = 0
-  r.roll += Math.sign(r.v) * moved
+  drive(r, dt, s.places, blockedRide)
 }
 export function nearest(r, items = poi) {
   let n = -1,
@@ -251,13 +242,13 @@ export function nearest(r, items = poi) {
   }
   return [n, d]
 }
-export function arrive(r, i) {
+export function arrive(r, i, places = [1, 1, 1, 1, 1, 1]) {
   const [, x, z] = poi[i]
   for (let q = 0; q < 16; q++) {
     const a = (i === 0 ? Math.PI : i === 8 ? Math.PI / 2 : 0) + (q * Math.PI) / 8
     const px = x + 5.7 * Math.cos(a),
       pz = z + 5.7 * Math.sin(a)
-    if (solid(px, pz, [1, 1, 1, 1, 1, 1])) continue
+    if (blockedRide(px, pz, Math.PI - a, places)) continue
     Object.assign(r, freshRide(), { x: px, z: pz, h: Math.PI - a })
     return true
   }

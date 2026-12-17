@@ -22,7 +22,7 @@ import {
 import { rider } from './rider.js'
 import { guard, makeObject } from './actors.js'
 import { companion } from './companions.js'
-import { colors } from './court.js'
+import { colors, separate } from './court.js'
 import { tree, sailBoat, release, beacon } from './seascape.js'
 const cream = 0xfff3c6,
   teal = 0x038bac,
@@ -221,15 +221,26 @@ export function stadium(render, k) {
     cam.updateMatrixWorld()
     const q = s.boss
     const lift = 1 - Math.exp(-dt * 22)
-    for (const p of s.players) {
+    const poses = s.players.map((p) => {
+      const { base } = team[p.i]
+      const snap = !dt || !base.userData.drawn || Math.abs(p.x - base.position.x) > 4
+      return {
+        ...p,
+        x: snap ? p.x : base.position.x + (p.x - base.position.x) * lift,
+        z: snap ? p.z : base.position.z + (p.z - base.position.z) * lift,
+      }
+    })
+    const ballPose = { ...s.ball }
+    separate(poses, k, q, ballPose)
+    for (const p of poses) {
       const { o, base, disk, spray, hat } = team[p.i]
       if (!dt || !base.userData.drawn || (s.ball.goal === 0 && Math.abs(p.x - base.position.x) > 5)) {
         base.position.set(p.x, 0.036, p.z)
         base.rotation.y = p.h
         base.userData.drawn = true
       } else {
-        base.position.x += (p.x - base.position.x) * lift
-        base.position.z += (p.z - base.position.z) * lift
+        base.position.x = p.x
+        base.position.z = p.z
         base.rotation.y += Math.atan2(sin(p.h - base.rotation.y), cos(p.h - base.rotation.y)) * lift
       }
       disk.position.set(base.position.x, 0.136, base.position.z)
@@ -237,7 +248,8 @@ export function stadium(render, k) {
       hat.visible = p.i === me && !custom
       hat.position.set(base.position.x, 2.83 + sin(t * 6) * 0.09, base.position.z)
       o.update(t, p.roll, p.burst ? 0.64 : 0, 0)
-      o.rig.rotation.z = p.stun ? 0.29 * sin(23 * t) : 0
+      o.rig.rotation.z = p.stun ? 0.16 * sin(23 * t) : 0
+      base.position.y = 0.05 + 0.62 * Math.abs(sin(o.rig.rotation.z))
       spray.forEach((drop, i) => {
         drop.visible = !!p.fire
         if (p.fire) {
@@ -256,13 +268,13 @@ export function stadium(render, k) {
       mark.position.set(f.x, 0.095, f.z)
     })
     if (k === 1) {
-      football.position.set(s.ball.x, 0.68 + Math.abs(sin(14 * t)) * 0.012 * s.ball.cool, s.ball.z)
+      football.position.set(ballPose.x, 0.68 + Math.abs(sin(14 * t)) * 0.012 * s.ball.cool, ballPose.z)
       football.rotation.set(s.ball.z * 1.4, 0, -s.ball.x * 1.4)
     }
     if (boss) {
       boss({ enemySeen: true, bossHits: 0, stun: q.flash * 0.044 }, t)
       const king = enemy.children[0]
-      king.scale.setScalar(0.665)
+      king.scale.setScalar(0.61)
       king.position.set(q.x, 1.58 + 0.14 * sin(t * 7), q.z)
       king.rotation.x = -0.39
       king.rotation.y = 0.17 * sin(t * 3)

@@ -54,11 +54,11 @@ function whaleRide(root) {
   const pod = group(root),
     whale = whaleModel(pod)
   whale.position.set(0, -3.4, -0.46)
-  const house = group(pod, -3, 0.22, -3.5)
+  const house = group(pod, -3, 0.06, -4.45)
   cottage(house, 0xff432a)
   house.scale.setScalar(1.23)
   bake(house, true)
-  mailbox(pod, boxAt - whaleCentre, 0.14, -0.96, 1.93)
+  mailbox(pod, boxAt - whaleCentre, 0.06, -1.72, 1.93)
   const flag = group(pod, 2.1, 6, 0.5)
   for (let j = 0; j < 12; j++)
     pebble(flag, 0xffdc3e, sin((j * PI) / 6) * 1.36, cos((j * PI) / 6) * 1.36, 0, 0.084)
@@ -72,13 +72,14 @@ function whaleRide(root) {
     pebble(root, [0x2ad5fb, 0xd6fbff, 0x94efff][i % 3], 0, 0, 0, 0.215, 0.52, 0.226),
   )
   const pad = group(pod)
-  for (let i = -21; i <= 17; i++) box(pad, 0xb95a27, i * 1.03, -0.071, 0, 0.99, 0.18, 4.4)
+  for (let i = 0; i < 39; i++) box(pad, 0xb95a27, 160.5 + i - whaleCentre, -0.092, 0, 0.97, 0.18, 4.4)
+  box(pad, 0xa35425, -3, -0.1, -4.15, 7.54, 0.26, 4.3)
   bake(pad)
   return (g, t) => {
     pod.position.x = whaleCentre - g.x
     pod.visible = Math.abs(pod.position.x) < 57
     whale.scale.y = 0.66
-    whale.position.y = -2.2 + 0.15 * sin(2 * t)
+    whale.position.y = -2.79 + 0.11 * sin(2 * t)
     flag.rotation.z = t
     flag.visible = !g.delivered
     letter.visible = !!g.letter && !g.delivered
@@ -87,7 +88,7 @@ function whaleRide(root) {
       letter.position.set(
         g.letter.x + (boxAt - g.letter.x) * q - g.x,
         g.letter.y * (1 - q) + q * 3.08 + sin(q * PI) * 2.71,
-        0.83 - q,
+        0.6 - 2.14 * q,
       )
       letter.rotation.z = 0.29 - 0.81 * q
     }
@@ -110,19 +111,26 @@ function bridgeRide(root, type) {
   rod(gate, cream, [0, 1, -2.34], [23, 1, -2.34], 0.061)
   bake(gate, true)
   const shadow = type === 'bridge' ? rider(root) : null
+  let road
   if (shadow) {
-    const road = group(root)
+    road = group(root)
     for (let j = 0; j < 48; j++)
       box(road, j % 2 ? 0x206a94 : 0x2575a1, j * 4 - 12, 1.63, -4.71, 4, 0.254, 3.45)
     bake(road, true)
     shadow.setColor(0x0084c6)
   }
   return (g, t) => {
-    lever.position.set(switchAt - g.x, type === 'bridge' ? 1.76 : 0, type === 'bridge' ? -4.71 : 0)
+    lever.position.set(
+      switchAt - g.x,
+      (type === 'bridge' ? 1.76 : 0) - 0.31,
+      type === 'bridge' ? -4.71 : 0,
+    )
     gate.visible = type === 'bridge'
     gate.position.x = bridgeStart - g.x
-    gate.rotation.z = (1 - (g.bridge || 0)) * 1.12
+    gate.rotation.z = g.map.open ? 0 : (1 - (g.bridge || 0)) * 1.12
     if (shadow && g.shadow) {
+      road.position.x = -g.x
+      lever.position.y -= g.gate ? 0.035 : 0
       const [x, y, roll, a, fly] = g.shadow
       shadow.rig.position.set(x - g.x, y + 1.76, -4.71)
       shadow.rig.rotation.z = a
@@ -160,12 +168,11 @@ export function taleScene(root, type) {
     }
     ring(frame, navy, -2.17, 0.93, -0.26, 0.217, 0.047)
     bake(frame, true)
-    return (g) => {
-      const a = g.roll / 1.42 + 0.12,
-        turn = g.twirl > 0 ? 1 - g.twirl / 0.52 : 0,
-        flip = turn * turn * (3 - 2 * turn) * TAU
-      tandem.position.set(-2.1 * sin(flip), g.y + 2.1 * (1 - cos(flip)), 0)
-      tandem.rotation.z = g.angle - flip
+    return (g, t, pose) => {
+      const a = g.roll / 1.42 + 0.12
+      tandem.position.set(pose.x, pose.y, 0)
+      tandem.rotation.z = pose.angle
+      tandem.scale.y = pose.scale
       tandem.visible = g.shield <= 0 || sin(g.time * 29) > 0
       pal.move(g.time, g.jet ? 1 : 0)
       for (let { hinge, foot, s, fin } of feet) {

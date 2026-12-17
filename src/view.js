@@ -1,3 +1,4 @@
+import { ridingPose, contactY } from './contacts.js'
 import {
   T,
   $,
@@ -190,7 +191,7 @@ export function makeView() {
     let map = g ? g.map : course(0)
     land = backdrop(world, map.index, home)
     baseFog = scene.fog.density
-    terrain = buildTrack(world, map, home)
+    terrain = buildTrack(world, map, home, g?.options.online?.peers?.length || (g?.duel ? 1 : 0))
     props = home ? null : actors(world, map)
     specialScene = map.adventure?.special ? taleScene(world, map.adventure.special) : null
     sun.color.setHex([0xfff0df, 0xffe5da, 0xe4fff5, 0xebeaff, 0xffd9df, 0xfff0d5][map.index])
@@ -229,12 +230,10 @@ export function makeView() {
       g?.boost ? 1 : 0,
       !!g?.cargo,
     )
-    const turn = g?.twirl > 0 ? 1 - g.twirl / 0.52 : 0
-    const flip = turn * turn * (3 - 2 * turn) * TAU
-    rig.position.y = y + 2.1 * (1 - cos(flip))
-    rig.position.x = -2.1 * sin(flip)
-    rig.rotation.z = home ? 0 : g.angle - flip
-    rig.scale.y = home ? 1 : 1 - 0.045 * sin((g.squash / 0.156) * PI)
+    const pose = home ? { x: 0, y: 0.014, angle: 0, scale: 1 } : ridingPose(g)
+    rig.position.set(pose.x, pose.y, 0)
+    rig.rotation.z = pose.angle
+    rig.scale.y = pose.scale
     rig.visible = !g || g.shield <= 0 || sin(t * 29) > 0.0
     for (let o of contacts) {
       let x = o.position.x,
@@ -315,7 +314,7 @@ export function makeView() {
     land(t, d, cam)
     terrain(d)
     if (props) props(g, t)
-    if (specialScene) specialScene(g, t)
+    if (specialScene) specialScene(g, t, pose)
     fx.tick(dt, t, d, g)
     if (g?.duel && ghost) {
       const opponent = g.duel.game
@@ -325,8 +324,10 @@ export function makeView() {
       tag.hidden = !ghost.rig.visible
       if (ghost.rig.visible) {
         ghost.update(opponent.time, opponent.roll, opponent.fly, 0)
-        ghost.rig.position.set(dif, opponent.y, -1.56)
-        ghost.rig.rotation.z = opponent.angle
+        const echo = ridingPose(opponent)
+        ghost.rig.position.set(dif + echo.x, echo.y, -1.96)
+        ghost.rig.rotation.z = echo.angle
+        ghost.rig.scale.y = echo.scale
         cam.updateMatrixWorld()
         const pt = V(dif, opponent.y + 5.11, -1.56).project(cam)
         tag.hidden =
@@ -344,7 +345,7 @@ export function makeView() {
       for (const p of g.options.online.peers) {
         const racer = peloton[p.lane],
           gap = p.x - g.x,
-          depth = -1.2 - 1.12 * p.lane,
+          depth = -1.95 * (p.lane + 1),
           tag = $('pacer' + p.lane)
         racer.rig.visible = !p.left && !finish && Math.abs(gap) < 32
         if (!racer.rig.visible) {
@@ -352,7 +353,7 @@ export function makeView() {
           continue
         }
         racer.update(t, p.r, p.f, 0)
-        racer.rig.position.set(gap, p.y, depth)
+        racer.rig.position.set(gap, p.y < -0.3 ? p.y : contactY(g.map, p.x, p.y, p.a), depth)
         racer.rig.rotation.z = p.a
         const v = V(gap, p.y + 5.19, depth).project(cam)
         if (tag) {

@@ -207,7 +207,7 @@ function floorChunk(root, idx, from, to, h, scenery) {
   bend(g, from, h)
   return g
 }
-export function buildTrack(scene, map, menu) {
+export function buildTrack(scene, map, menu, lanes = 0) {
   const root = group(scene),
     idx = map.index
   randomSeed(122 + idx)
@@ -244,12 +244,11 @@ export function buildTrack(scene, map, menu) {
       else chunks.push(place(root, steady.clone(), x))
     }
   }
-  if (map.adventure?.special === 'whale') {
-    span(a, 160)
-    a = 199
-  }
   for (let [l, r] of map.gaps) {
-    span(a, l)
+    // The whale deck replaces only the last 39 m before the open sea.
+    if (map.adventure?.special === 'whale' && l === 199) {
+      span(a, 160)
+    } else span(a, l)
     let p = group(root, l, 0, 0)
     warning(p, -0.34, -1)
     warning(p, r - l + 0.34, 1)
@@ -277,6 +276,12 @@ export function buildTrack(scene, map, menu) {
   let extra = []
   if (map.storm || map.battle)
     for (let i = 0; i < 12; i++) extra.push(place(root, steady.clone(), end + i * 12))
+  if (lanes) {
+    // Expand away from the local rider. Rails and warnings use the same transform.
+    const extension = lanes * 1.95
+    root.scale.z = 1 + extension / 4.87
+    root.position.z = -extension / 2
+  }
   return (x) => {
     root.position.x = -x
     for (let o of chunks) o.visible = o.position.x > x - 56 && o.position.x < x + 81

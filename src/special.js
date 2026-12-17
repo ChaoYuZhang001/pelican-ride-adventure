@@ -95,6 +95,15 @@ export function beforeSpecial(g, key, emit) {
   }
 }
 export function afterSpecial(g) {
+  if (g.map.adventure?.special === 'bridge' && !g.map.open && g.x > bridgeStart - 3.18) {
+    g.x = bridgeStart - 3.18
+    g.v = 0
+    g.boost = 0
+    if (!g.gate) {
+      g.tip = '等高架上的你放下吊桥'
+      g.tipTime = 0.75
+    }
+  }
   if (g.map.adventure?.special === 'echo') {
     g.past ??= []
     g.past.push([g.x, g.y, g.roll, g.angle, g.fly])

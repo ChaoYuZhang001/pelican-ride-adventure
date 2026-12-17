@@ -64,7 +64,7 @@ export function companion(parent, type = 1) {
   return {
     g,
     move(t, excite = 0) {
-      g.position.y = 0.04 * Math.sin(4 * t) + excite * 0.078 * Math.abs(Math.sin(t * 7))
+      g.position.y = 0.032 + 0.018 * Math.sin(4 * t) + excite * 0.078 * Math.abs(Math.sin(t * 7))
       body.rotation.z = 0.051 * sin(t * 4)
       eyes.forEach(
         (o) =>
@@ -75,9 +75,9 @@ export function companion(parent, type = 1) {
   }
 }
 export function accessories(parent) {
-  const rack = group(parent, -2.11, 1.85, 0)
+  const rack = group(parent, -2.29, 1.81, 0)
   box(rack, 0x9d512b, 0, -0.06, 0, 1.08, 0.105, 1.09, 0.05)
-  for (let s of sides) rod(rack, navy, [0.97, -1.08, s * 0.147], [-0.23, -0.08, s * 0.36], 0.045)
+  for (let s of sides) rod(rack, navy, [1.15, -1.1, s * 0.178], [-0.23, -0.08, s * 0.36], 0.045)
   const seat = group(rack)
   let c,
     kind = 0

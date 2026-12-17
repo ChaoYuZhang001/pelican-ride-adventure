@@ -29,7 +29,7 @@ import {
   randomSeed,
   pick,
 } from './geometry.js'
-import { poi, plots, gems, islands, islandRadius, height, coast, bridge } from './harbor.js'
+import { poi, plots, gems, islands, islandRadius, height, coast, bridge, forest } from './harbor.js'
 import { rider } from './rider.js'
 import { accessories, companion } from './companions.js'
 const brown = 0x954939,
@@ -327,30 +327,13 @@ function landscape(root) {
           r * 0.057,
         )
     }
-    for (let j = 0; j < (i ? 22 : 98); j++) {
-      let px = x + rand(-r, r),
-        pz = z + rand(-r, r)
-      if (
-        coast(px, pz) > -2.8 ||
-        Math.min(
-          Math.abs(px),
-          Math.abs(pz),
-          Math.abs(Math.hypot(px, pz) - 25),
-          Math.abs(px + pz) * 0.72,
-          Math.abs(px - pz) * 0.72,
-        ) < 3.13
-      )
-        continue
-      if (
-        [...poi, ...gems].some(([, u, v]) => Math.hypot(px - u, pz - v) < 5) ||
-        plots.some(([u, v]) => Math.hypot(px - u, pz - v) < 4)
-      )
-        continue
-      const grove = group(root, px, height(px, pz) - 0.11, pz)
-      tree(grove, 0, 0, 0, rand(0.73, 1.56), j % 3)
-      bake(grove, true)
-      foliage.push(grove)
-    }
+    if (!i)
+      for (const { x: px, z: pz, scale, palm } of forest) {
+        const grove = group(root, px, height(px, pz) - 0.11, pz)
+        tree(grove, 0, 0, 0, scale, palm)
+        bake(grove, true)
+        foliage.push(grove)
+      }
     for (let j = 0; j < (i ? 30 : 145); j++) {
       const px = x + rand(-r, r),
         pz = z + rand(-r, r)
@@ -385,17 +368,20 @@ function landscape(root) {
       32,
     )
   }
+  const arch = group(root, -12, 0, 38)
   for (let j = 0; j < 9; j++)
     pebble(
-      flat,
+      arch,
       j % 2 ? 0x5c8090 : 0x527483,
-      -12 + 4 * cos((j * PI) / 8),
-      0.15 + 4.7 * sin((j * PI) / 8),
-      38,
+      4 * cos((j * PI) / 8),
+      0.15 + 6.06 * sin((j * PI) / 8),
+      0,
       1.64,
       1.68,
       2.63,
     )
+  bake(arch, true)
+  foliage.push(arch)
   bake(flat, true)
   return foliage
 }
@@ -597,6 +583,101 @@ export function seaScene(render, save, tint) {
       bake(o, true)
     })
   }
+  const cameraObstacles = [...landmarks, ...foliage, ...projects]
+  const ray = new T.Ray(),
+    probe = V(),
+    cut = V(),
+    start = V()
+  let pitch = 0,
+    arm = 1
+  const endpoint = V(),
+    bearing = V(),
+    nearby = []
+  function fitCamera(focus, building, custom, dt) {
+    if (building || custom) {
+      for (const o of cameraObstacles) o.visible = true
+      pitch = 0
+      arm = 1
+      return
+    }
+    start.copy(hero.position)
+    start.y += 1.42
+    nearby.length = 0
+    for (const o of cameraObstacles) {
+      o.visible = true
+      if (o.position.distanceToSquared(start) > 27 * 27) continue
+      if (!o.userData.box || o.userData.boxKind !== o.userData.kind) {
+        o.updateWorldMatrix(true, true)
+        o.userData.box = new T.Box3().setFromObject(o, true).expandByScalar(0.48)
+        o.userData.boxKind = o.userData.kind
+        if (o === landmarks[6])
+          o.userData.box.expandByPoint(V(4.84, 10.15, 31.1)).expandByPoint(V(-4.84, 1, 31.1))
+      }
+      nearby.push(o)
+    }
+    // Move the camera along an arc above the rider. The padded AABB includes
+    // the near clipping plane, both when pulling in and on the way back out.
+    bearing.subVectors(cam.position, start)
+    const distance = Math.max(8, bearing.length())
+    const baseAngle = Math.max(0.31, Math.asin(clamp(bearing.y / distance, -1, 1)))
+    bearing.y = 0
+    if (bearing.lengthSq() < 0.001) bearing.set(-cos(hero.rotation.y), 0, sin(hero.rotation.y))
+    bearing.normalize()
+    function placeAt(a, d = distance) {
+      endpoint.copy(start).addScaledVector(bearing, d * cos(a))
+      endpoint.y += d * sin(a)
+      return endpoint
+    }
+    function limitAt(a) {
+      placeAt(a)
+      ray.set(start, probe.subVectors(endpoint, start).normalize())
+      let span = distance
+      for (const o of nearby) {
+        const box = o.userData.box
+        if (box.containsPoint(start)) continue
+        if (ray.intersectBox(box, cut)) span = Math.min(span, cut.distanceTo(start) - 0.24)
+      }
+      return span
+    }
+    const minimum = cam.aspect < 0.9 ? 10.15 : 7.25
+    let angle = baseAngle
+    // Close obstacles need elevation. Distant obstacles just shorten the boom.
+    for (; angle < 1.27; angle += 0.045) if (limitAt(angle) >= minimum) break
+    angle = Math.min(1.28, angle)
+    pitch = !dt || pitch < angle ? angle : angle + (pitch - angle) * Math.exp(-dt * 3.45)
+    const goal = clamp(limitAt(pitch) / distance, Math.min(1, minimum / distance), 1)
+    arm = !dt || goal < arm ? goal : goal + (arm - goal) * Math.exp(-dt * 3.9)
+    cam.position.copy(placeAt(pitch, distance * arm))
+    // At a corner the target may already be inside the loose envelope of a
+    // sloped roof. Enforce camera clearance separately, even for hidden meshes.
+    for (const o of nearby) {
+      const b = o.userData.box
+      if (b.containsPoint(cam.position)) cam.position.y = b.max.y + 0.33
+    }
+    const blend = clamp((pitch - baseAngle) * 1.85 + 1 - arm, 0, 0.94)
+    cam.lookAt(probe.copy(focus).lerp(start, blend))
+    // Only obstructing geometry between the lens and the rider can be culled.
+    for (const o of nearby) {
+      const box = o.userData.box
+      if ((o.position.x - start.x) * bearing.x + (o.position.z - start.z) * bearing.z <= 0) continue
+      for (const forward of [-1.36, 0, 1.31]) {
+        if (!o.visible) break
+        for (const y of [0.23, 1.44, 2.8]) {
+          const target = probe.set(
+            hero.position.x + cos(hero.rotation.y) * forward,
+            hero.position.y + y,
+            hero.position.z - sin(hero.rotation.y) * forward,
+          )
+          const d = cam.position.distanceTo(target)
+          ray.set(cam.position, target.sub(cam.position).normalize())
+          if (ray.intersectBox(box, cut) && cut.distanceTo(cam.position) < d - 0.08) {
+            o.visible = false
+            break
+          }
+        }
+      }
+    }
+  }
   function draw(r, dt, aim = -1, building = false, custom = null) {
     updatePlots()
     const t = r.time,
@@ -626,7 +707,12 @@ export function seaScene(render, save, tint) {
       pack: save.pack,
     })
     extra.show(save, t, Math.abs(r.v) / 13)
-    hero.position.set(r.x, ground + r.y + 0.077, r.z)
+    const ax = cos(a) * 0.6726,
+      az = -sin(a) * 0.6726
+    const rear = height(r.x - ax, r.z - az),
+      front = height(r.x + ax, r.z + az)
+    hero.position.set(r.x, Math.max(ground, (rear + front) * 0.5) + r.y + 0.037, r.z)
+    hero.rotation.z = Math.atan2(front - rear, 1.3452)
     hero.rotation.order = 'YXZ'
     hero.rotation.y = a
     hero.rotation.x = r.lean
@@ -656,6 +742,7 @@ export function seaScene(render, save, tint) {
     look.lerp(to, lerp)
     cam.position.copy(camPos)
     cam.lookAt(look)
+    fitCamera(look, building, custom, dt)
     cam.updateMatrixWorld()
     sky.position.copy(camPos)
     nightsky.position.copy(camPos)
@@ -687,30 +774,6 @@ export function seaScene(render, save, tint) {
     })
     marker.visible = !!aim && typeof aim === 'object'
     if (marker.visible) marker.position.set(aim[1], 2.52 + sin(t * 4) * 0.26, aim[2])
-    // Keep trees or houses between camera and rider from hiding the player.
-    const ray = cam.position.clone().sub(hero.position),
-      len = ray.length()
-    ray.normalize()
-    for (const o of [...foliage, ...projects]) {
-      const v = o.position.clone().sub(hero.position),
-        progress = v.dot(ray)
-      o.visible =
-        building ||
-        !!custom ||
-        progress < 0.2 ||
-        progress > len + 1 ||
-        v.addScaledVector(ray, -progress).length() > (o.userData.kind === undefined ? 4.4 : 4.8)
-    }
-    landmarks.forEach((o, i) => {
-      const v = o.position.clone().sub(hero.position),
-        progress = v.dot(ray)
-      o.visible =
-        building ||
-        custom ||
-        progress < 0.1 ||
-        progress > len + 1 ||
-        v.addScaledVector(ray, -progress).length() > [4.7, 4, 4, 5.3, 3, 6, 4.7, 4, 5, 3, 4][i]
-    })
     render.render(scene, cam)
   }
   function projectToScreen(x, y, z) {
@@ -724,6 +787,8 @@ export function seaScene(render, save, tint) {
       release(scene)
     },
     main,
+    hero,
+    cameraObstacles,
     cam,
     scene,
   }

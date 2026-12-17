@@ -1,10 +1,12 @@
-# 鹈鹕骑行大冒险 8.0 · Pelican Ride Adventure
+# 鹈鹕骑行大冒险 8.0.1 · Pelican Ride Adventure
 
 [**点击开始游戏**](https://chaoyuzhang001.github.io/pelican-ride-adventure/)
 
 和皮可骑过海上木桥，带小企鹅去寻找海星。傍晚回到自己的岛上盖一座天文台，或者叫上朋友，来一场海滩足球。
 
 [![鹈鹕骑行大冒险游戏封面](assets/cover.jpg)](https://chaoyuzhang001.github.io/pelican-ride-adventure/)
+
+8.0.1 修复了自由骑行穿墙、树木和桥栏碰撞、镜头遮挡、鲸背断桥重叠、坡面车轮接触和派对拥挤问题。原有本地存档继续有效。
 
 ## 海风群岛
 

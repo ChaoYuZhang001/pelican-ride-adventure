@@ -16,7 +16,7 @@ import {
   nearest,
   findGem,
   adopt,
-  solid,
+  blockedRide,
 } from './harbor.js'
 import { seaScene } from './seascape.js'
 import { log, read, write, command, icon, note, row } from './postoffice.js'
@@ -90,10 +90,10 @@ export function expedition({ panel, screen, mode, render, tint, sound, home, ope
   const overlay = $('harbor')
   function enter(i = -1) {
     if (!active && i < 0) r = freshRide()
-    if (solid(r.x, r.z, data().places)) arrive(r, 1)
+    if (blockedRide(r.x, r.z, r.h, data().places, r.lean)) arrive(r, 1, data().places)
     active = true
     if (!map) map = seaScene(render(), data(), paints[tint()][1])
-    if (i >= 0) arrive(r, i)
+    if (i >= 0) arrive(r, i, data().places)
     r.orbit = 0.29
     keys = {}
     screen('explore')
