@@ -4,11 +4,10 @@ import { dayKey, stages, paints } from './course.js'
 import { record, valid, capture, trackInfo, normalTrack, dailyTrack, player, verify } from './replay.js'
 import { advance, createGame, newKeys } from './physics.js'
 
-import { transport } from './transport.js'
+import { gameOrigin, transport } from './transport.js'
 export { root } from './transport.js'
-// The old custom domain has geographic restrictions, even for public links.
-// Share a static entry point so a replay can open without the ranking service.
-export const homeUrl = 'https://chaoyuzhang001.github.io/pelican-ride-adventure/'
+// Invitations keep the public game URL even if an API request used the backup.
+export const homeUrl = gameOrigin + '/'
 export const keyOf = (g) =>
   g.map.adventure
     ? g.map.adventure.author

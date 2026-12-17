@@ -1,12 +1,14 @@
-# 鹈鹕骑行大冒险 8.2.3 · Pelican Ride Adventure
+# 鹈鹕骑行大冒险 8.2.4 · Pelican Ride Adventure
 
-[**点击开始游戏**](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.2.3) · [直达全球榜](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.2.3#rank=global)
+[**点击开始游戏**](https://pelican.caotaihub.com/?v=8.2.4) · [直达全球榜](https://pelican.caotaihub.com/?v=8.2.4#rank=global) · [GitHub Pages 备用入口](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.2.4)
 
 和皮可骑过海上木桥，带小企鹅去寻找海星。傍晚回到自己的岛上盖一座天文台，或者叫上朋友，来一场海滩足球。
 
-[![鹈鹕骑行大冒险游戏封面](assets/cover.jpg)](https://chaoyuzhang001.github.io/pelican-ride-adventure/)
+[![鹈鹕骑行大冒险游戏封面](assets/cover.jpg)](https://pelican.caotaihub.com/)
 
-8.2.3 修复战绩卡「复制链接」误报连接失败的问题。分享链接统一使用 GitHub Pages 入口，战绩卡可以在网页加载后直接查看及播放。实时名次仍需连接排行榜服务。
+8.2.4 恢复使用游戏专属域名分享战绩和邀请好友。原有的 GitHub Pages 链接仍然可用，两个入口共用排行榜。
+
+8.2.3 修复战绩卡「复制链接」误报连接失败的问题。战绩卡可以在网页加载后直接查看及播放。实时名次仍需连接排行榜服务。
 
 8.2.2 在游戏首页右上角加入了 GitHub 仓库链接。小屏幕显示 GitHub 图标，点按后可在新标签页查看源码。
 
@@ -29,7 +31,7 @@
 
 8.0.1 修复了自由骑行穿墙、树木和桥栏碰撞、镜头遮挡、鲸背断桥重叠、坡面车轮接触和派对拥挤问题。原有本地存档继续有效。
 
-## [四级个人赛](https://chaoyuzhang001.github.io/pelican-ride-adventure/?v=8.2.3#solo=1)
+## [四级个人赛](https://pelican.caotaihub.com/?v=8.2.4#solo=1)
 
 从首页「四级赛事」、排行榜或竞速码头进入。选择参赛城市，骑完本周赛道，点击「提交成绩，查看四榜」。同一条经过回放验算的成绩同时计入全球、全国、全省、全市四个榜单。点击名次卡可切换榜单，也能挑战其他骑手的公开回放。
 
