@@ -5,8 +5,8 @@ const { abs, min, max } = Math
 export const approach = (a, b, d) => (a < b ? min(a + d, b) : max(a - d, b))
 export const bits = (x) => (x & 1) + ((x >> 1) & 1) + ((x >> 2) & 1)
 export const newKeys = () => ({ gas: false, brake: false, jump: false, dash: false, press: false })
-export function createGame(index) {
-  const map = course(index)
+export function createGame(index, day = '') {
+  const map = course(index, day)
   return {
     map,
     x: 0,
@@ -30,7 +30,7 @@ export function createGame(index) {
     falls: 0,
     phase: 'ride',
     eventTime: 0,
-    marks: [],
+    ticks: 0,
     sparks: 0,
     wind: 0,
     fly: 0,
@@ -84,8 +84,7 @@ export function retryCheckpoint(g) {
   g.health = 3
   g.falls++
   if (g.map.storm && g.checkpoint >= g.map.storm - 16) {
-    const first = g.map.items.findIndex((o) => o.wave !== undefined)
-    if (first >= 0) g.map.items.splice(first)
+    g.map.discardWaves()
     g.waves = g.sparks = 0
     g.enemySeen = false
   }
@@ -97,6 +96,7 @@ export function retryCheckpoint(g) {
 export function advance(g, key, emit = () => {}) {
   const d = step,
     map = g.map
+  if (g.phase === 'ride' || g.phase === 'fall') g.ticks++
   g.time += d
   g.tipTime = max(0, g.tipTime - d)
   if (g.phase === 'win' || g.phase === 'lost') return
@@ -208,13 +208,9 @@ export function advance(g, key, emit = () => {}) {
       message(g, '风暴章鱼 · 跳起收集 3 颗光珠', 3.5)
       emit('storm')
     }
-    if (g.waves > 12 && map.items.length > 140)
-      map.items.splice(
-        0,
-        map.items.findIndex((o) => o.x > g.x - 70 && o.wave !== undefined),
-      )
+    if (g.waves > 12 && map.items.length > 140) map.discardWaves(g.x - 70)
   }
-  for (const o of map.items) {
+  for (const o of map.near(g.x)) {
     if (o.used || o.x < g.x - 2.6 || o.x > g.x + 2.6) continue
     let dx = o.x - g.x,
       dy = objectY(map, o, g.time) - g.y
@@ -236,7 +232,7 @@ export function advance(g, key, emit = () => {}) {
           g.chain++
           g.chainTime = 1.34
           g.energy = min(1, g.energy + 0.095)
-          g.points += 10 * min(5, 1 + Math.floor((g.chain - 1) / 6))
+          if (!(o.wave >= 3)) g.points += 10 * min(5, 1 + Math.floor((g.chain - 1) / 6))
         } else if (o.kind === 'star') {
           g.starMask |= o.bit
           g.points += 250
@@ -244,7 +240,7 @@ export function advance(g, key, emit = () => {}) {
           message(g, '海星  ' + bits(g.starMask) + ' / 3', 1.18)
         } else if (o.kind === 'heart') {
           g.health = min(g.health + 1, 3)
-          g.points += 50
+          if (!(o.wave >= 3)) g.points += 50
         } else {
           g.sparks++
           g.points += 400
@@ -294,7 +290,7 @@ export function advance(g, key, emit = () => {}) {
         if (g.shield > 0 && !g.boost) break
         o.used = true
         if (g.boost > 0 || (!g.ground && g.vy < 0 && dy < -0.61)) {
-          g.points += 100
+          if (!(o.wave >= 3)) g.points += 100
           emit('pop', o)
           if (!g.boost) {
             g.vy = 10.25

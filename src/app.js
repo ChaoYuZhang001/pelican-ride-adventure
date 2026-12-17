@@ -1,6 +1,9 @@
+import { createMenus } from './menus.js'
+import { formatTime } from './replay.js'
+import { setupRace, raceStep, profile, keep, today } from './league.js'
 import { makeView } from './view.js'
 import { stages, paints } from './course.js'
-import { createGame, newKeys, step, advance, objectY, bits, retryCheckpoint } from './physics.js'
+import { createGame, newKeys, step, advance, bits, retryCheckpoint } from './physics.js'
 import { music } from './sound.js'
 
 const $ = (id) => document.getElementById(id)
@@ -48,6 +51,14 @@ let g = null,
   key = newKeys(),
   savedFocus
 const sound = music()
+const league = createMenus({
+  panel,
+  start,
+  back: () => screen('home'),
+  game: () => g,
+  mode: () => mode,
+  paint: () => data.paint,
+})
 function audioState() {
   sound.set(data.sound)
   $('audio').innerHTML = icon(data.sound ? 'volume-up-fill' : 'volume-mute-fill')
@@ -62,6 +73,18 @@ function hud() {
     if (e.textContent !== String(s)) e.textContent = s
   }
   val($('total'), g.fish)
+  val($('timebox'), formatTime(g.ticks))
+  $('vs').hidden = !g.duel || g.phase === 'finish' || g.phase === 'win'
+  if (g.duel) {
+    const delta = g.x - g.duel.game.x
+    const diff =
+      Math.abs(delta) < 0.12
+        ? '并驾齐驱'
+        : delta > 0
+          ? '你领先 ' + delta.toFixed(1) + ' m'
+          : '你落后 ' + (-delta).toFixed(1) + ' m'
+    val($('vs'), g.duel.name + ' · ' + (g.duel.game.phase === 'finish' ? '已抵达' : diff))
+  }
   if ($('stars').dataset.mask !== String(g.starMask)) {
     $('stars').dataset.mask = g.starMask
     $('stars').innerHTML = rating(g.starMask)
@@ -69,7 +92,7 @@ function hud() {
   $('charge').style.transform = 'scaleX(' + g.energy + ')'
   $('dash').classList.toggle('wait', g.energy < 0.999)
   const storm = g.enemySeen && g.sparks < 3
-  val($('stage'), number(index + 1) + '  ' + m.name)
+  val($('stage'), m.day ? '每日 · ' + m.name : number(index + 1) + '  ' + m.name)
   const progress = storm
     ? 0.72 + g.sparks * 0.08
     : m.storm
@@ -86,7 +109,7 @@ function hud() {
     warning = ''
   if (g.time < 3.38)
     hint =
-      index === 0
+      index === 0 && !m.day
         ? touch()
           ? '自动骑行 · 轻点 ↑ 跳跃，长按滑翔'
           : '自动骑行 · 轻按空格跳跃，长按滑翔'
@@ -99,11 +122,11 @@ function hud() {
       if (index === 0 || r - l > 7.5)
         warning = now ? '↑  现在起跳' : r - l > 7.5 ? '前方长桥缺口 · 长按滑翔' : '断桥在前方'
     }
-    if (index === 0 && g.x > 28 && g.x < 38.7) {
+    if (!m.day && index === 0 && g.x > 28 && g.x < 38.7) {
       hint = ''
       warning = g.x > 32.85 ? '↑  起跳拿海星' : '跟着小鱼起跳'
     }
-    if (index === 0 && g.x > 99 && g.x < 111)
+    if (!m.day && index === 0 && g.x > 99 && g.x < 111)
       hint = touch() ? '闪电键冲刺 · 收集小鱼充能' : '按 Shift 冲刺 · 收集小鱼充能'
   }
   if (g.tipTime > 0) hint = g.tip
@@ -129,6 +152,7 @@ function hud() {
 function closeModal() {
   $('modal').hidden = true
   $('card').innerHTML = ''
+  $('profile').inert = false
   $('home').inert = false
   $('utility').inert = false
   $('hud').inert = false
@@ -146,6 +170,8 @@ function screen(name) {
   $('pause').hidden = !g
   $('help').hidden = !!g
   $('utility').hidden = false
+  $('profile').hidden = name !== 'home'
+  if (name === 'home') league.title()
   if (g) hud()
   $('start').firstElementChild.nextElementSibling.textContent = level() > 0 ? '继续冒险' : '开始冒险'
 }
@@ -153,6 +179,7 @@ function panel(name, title, tag, body, canClose = true) {
   mode = name
   key = newKeys()
   if ($('modal').hidden) savedFocus = document.activeElement
+  $('profile').inert = true
   $('home').inert = true
   $('utility').inert = true
   $('hud').inert = true
@@ -168,6 +195,7 @@ function panel(name, title, tag, body, canClose = true) {
     '</h2>' +
     body
   $('card').scrollTop = 0
+  $('card').dataset.screen = name
   const focus =
     $('card').querySelector('.cta,button[aria-pressed=true]') ||
     $('card').querySelector('button:not(:disabled)')
@@ -195,9 +223,14 @@ function home() {
   screen('home')
   view.draw(0)
 }
-function start(i) {
-  if (i > 0 && !data.records[i - 1]) return
-  g = createGame(i)
+function start(i, options = {}) {
+  if (options.day && options.day !== today()) return league.dailyMenu()
+  if (i > 0 && !data.records[i - 1] && !options.open) return
+  $('notice').hidden = true
+  g = createGame(i, options.day || '')
+  g.options = options
+  setupRace(g, options.opponent)
+  $('specter').textContent = options.opponent?.name || ''
   view.setup(g)
   screen('game')
   sound.play('start')
@@ -325,9 +358,14 @@ function result() {
     last = s === 4,
     r = data.records[s]
   const before = sum()
-  if (win) {
+  if (win && !g.evaluated) {
+    g.evaluated = true
+    g.personalBest = keep(g, g.trace)
+  }
+  const special = g.map.day || g.options.open || g.duel
+  if (win && !g.map.day && (s === 0 || data.records[s - 1])) {
     data.records[s] = {
-      time: Math.min(r?.time || Infinity, g.clock),
+      time: Math.min(r?.time || Infinity, g.ticks / 120),
       stars: (r?.stars || 0) | g.starMask,
       score: Math.max(r?.score || 0, g.points),
     }
@@ -337,39 +375,77 @@ function result() {
     .filter((p) => p[2] > before && p[2] <= sum())
     .map((p) => p[0])
     .join('、')
-  const next = win
-    ? last
-      ? action('map', '查看航线', 'map-fill', true)
-      : action('next', '下一关', 'play-fill', true)
-    : action('retry', g.checkpoint ? '回到存档旗' : '再次出发', 'arrow-repeat', true)
-  const title = win ? (last ? '五岛冒险完成！' : '成功抵达！') : '再试一次'
+  const next =
+    win && special
+      ? action('again', g.duel ? '再比一次' : '再跑一次', 'play-fill', true)
+      : win
+        ? last
+          ? action('map', '查看航线', 'map-fill', true)
+          : action('next', '下一关', 'play-fill', true)
+        : action('retry', g.checkpoint && !g.duel ? '回到存档旗' : '再次出发', 'arrow-repeat', true)
+  const diff = g.duel ? g.ticks - g.duel.run.frames : 0
+  const title = !win
+    ? '再试一次'
+    : g.duel
+      ? diff === 0
+        ? '同时抵达！'
+        : diff < 0
+          ? '超越对手！'
+          : '完成追逐！'
+      : g.map.day
+        ? '今日挑战完成！'
+        : last && !special
+          ? '五岛冒险完成！'
+          : '成功抵达！'
   panel(
     'result',
     title,
-    number(s + 1) + ' / ' + g.map.en,
-    '<div class="rating big">' +
+    g.map.day ? 'DAILY · ' + g.map.day : number(s + 1) + ' / ' + g.map.en,
+    '<div class="roundSummary"><div class="rating big">' +
       rating(g.starMask) +
       '</div><div class="stats">' +
       ['得分', '小鱼', '用时']
-        .map((n, i) => '<span>' + n + '<b>' + [g.points, g.fish, duration(g.clock)][i] + '</b></span>')
+        .map(
+          (n, i) => '<span>' + n + '<b>' + [g.points, g.fish, formatTime(g.ticks)][i] + '</b></span>',
+        )
         .join('') +
       '</div>' +
       '<div class="sub">' +
-      (win
-        ? newColor
-          ? '解锁新配色 · ' + newColor
-          : last
-            ? '海风重归平静。你已集齐 ' + sum() + ' / 15 颗海星！'
-            : '下一站 · ' + stages[s + 1].name
-        : '沿着鱼群起跳，长按滑翔跨过断桥。') +
+      (win && g.duel
+        ? diff === 0
+          ? '不分胜负'
+          : (diff < 0 ? '领先 ' : '落后 ') +
+            g.duel.name +
+            ' ' +
+            (Math.abs(diff) / 120).toFixed(2) +
+            ' 秒'
+        : win && g.map.day
+          ? g.personalBest
+            ? '本机最快！'
+            : '刷新纪录，挑战每日榜'
+          : win
+            ? newColor
+              ? '解锁新配色 · ' + newColor
+              : special
+                ? '挑战本关最佳成绩，和其他骑手一较高下'
+                : last
+                  ? '海风重归平静。你已集齐 ' + sum() + ' / 15 颗海星！'
+                  : '下一站 · ' + stages[s + 1].name
+            : '沿着鱼群起跳，长按滑翔跨过断桥。') +
       '</div>' +
+      '</div><div class="roundActions">' +
+      (win ? '<div id="postbox">' + league.postUI(g) + '</div>' : '') +
       next +
       '<div class="select">' +
-      restart() +
+      (win && special ? menu() : restart()) +
       back() +
-      '</div>',
+      '</div></div>',
     false,
   )
+  if (win && profile.auto && !g.postedOnce) {
+    g.postedOnce = true
+    league.send(g)
+  }
 }
 function onEvent(type, obj) {
   sound.play(type, g)
@@ -377,6 +453,12 @@ function onEvent(type, obj) {
   if (type === 'result' || type === 'loss') result()
 }
 function dismiss() {
+  if (['league', 'race', 'day', 'personal', 'friends', 'rider', 'practice'].includes(mode)) {
+    if (g && (g.phase === 'win' || g.phase === 'lost')) result()
+    else if (g) home()
+    else screen('home')
+    return
+  }
   if (mode === 'pause') screen('game')
   else if (mode === 'help' && g) {
     mode = 'game'
@@ -387,6 +469,7 @@ function dismiss() {
   }
 }
 function choose(a) {
+  if (a.startsWith('lg-')) return league.choose(a.slice(3))
   if (a.startsWith('level')) return start(+a.slice(5))
   if (a.startsWith('paint')) {
     let i = +a.slice(5)
@@ -415,7 +498,7 @@ function choose(a) {
       start(g.map.index + 1)
       break
     case 'again':
-      start(g.map.index)
+      start(g.map.index, g.options)
       break
     case 'resume':
       screen('game')
@@ -424,10 +507,11 @@ function choose(a) {
       mapMenu()
       break
     case 'retry':
-      if (g.checkpoint) {
+      if (g.checkpoint && !g.duel) {
+        g.unranked = true
         retryCheckpoint(g)
         screen('game')
-      } else start(g.map.index)
+      } else start(g.map.index, g.options)
       break
   }
 }
@@ -450,6 +534,9 @@ for (let [id, fn] of Object.entries({
   map: mapMenu,
   help: controls,
   wardrobe,
+  daily: () => league.dailyMenu(),
+  rank: () => league.leaderboard('global'),
+  profile: () => league.openProfile(),
   pause: goPause,
 })) {
   $(id).onclick = () => {
@@ -505,11 +592,15 @@ function control(k, down) {
   } else key[k] = down
 }
 addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.code !== 'Escape') {
+    if (e.key === 'Enter' && !e.isComposing) league.choose(e.target.id === 'nickname' ? 'save' : 'add')
+    return
+  }
   if (e.ctrlKey || e.altKey || e.metaKey) return
   const c = e.code,
     k = controlsByCode[c]
   if (c === 'Tab' && !$('modal').hidden) {
-    const buttons = [...$('card').querySelectorAll('button:not(:disabled)')],
+    const buttons = [...$('card').querySelectorAll('button:not(:disabled),input')],
       i = buttons.indexOf(document.activeElement)
     e.preventDefault()
     buttons[(i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus()
@@ -584,6 +675,7 @@ function update(dt) {
   if (mode === 'game') {
     lag += dt
     while (lag >= step && mode === 'game') {
+      raceStep(g, key)
       advance(g, key, onEvent)
       lag -= step
     }
@@ -619,6 +711,8 @@ try {
   audioState()
   home()
   $('loader').hidden = true
+  league.inviteFromURL()
+  addEventListener('hashchange', league.inviteFromURL)
   requestAnimationFrame(loop)
   if (__DEV__)
     window.debugGame = {

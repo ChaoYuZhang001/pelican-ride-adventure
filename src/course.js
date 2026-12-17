@@ -103,8 +103,46 @@ export const paints = [
   ['柠檬金', 0xffad0d, 11],
   ['玫瑰粉', 0xff569d, 15],
 ]
-export function course(index) {
-  const def = stages[index],
+// All players get the same daily sequence at 00:00 UTC+8. Seeded randomness
+// only selects safe, hand-authored elements and three reachable stars.
+export const dayKey = (ms = Date.now()) => new Date(ms + 8 * 3600000).toISOString().slice(0, 10)
+export function daily(day) {
+  const ordinal = Math.floor(Date.parse(day + 'T00:00:00Z') / 86400000)
+  let seed = Math.imul(ordinal ^ 0x52b8cb, 0x9e3779b1) >>> 0
+  function indexFor(n) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return Math.floor((seed * n) / 4294967296)
+  }
+  function take(a) {
+    return a.splice(indexFor(a.length), 1)[0]
+  }
+  const index = ((ordinal % 5) + 5) % 5,
+    a = ['crab*', 'short*', 'pair*', 'wind*', 'updraft*'],
+    b = ['step', 'long', 'jelly', 'crab', 'bank', 'wind']
+  const route = [
+    'beach',
+    take(a),
+    take(b),
+    take(b),
+    take(a),
+    'flag',
+    take(b),
+    take(b),
+    take(a),
+    'finish',
+  ]
+  return { index, route }
+}
+export function course(index, day = '') {
+  if (day) index = daily(day).index
+  const def = day
+      ? {
+          ...stages[index],
+          route: daily(day).route,
+          sub: '每日挑战 · 同一条赛道，比拼收集和速度',
+          speed: 9.15,
+        }
+      : stages[index],
     items = [],
     gaps = [],
     hills = [],
@@ -112,7 +150,29 @@ export function course(index) {
   let length = 0,
     stars = 0,
     storm = 0
-  const add = (kind, x, h = 0, data = {}) => items.push({ kind, x, h, id: items.length, ...data })
+  const buckets = new Map()
+  const add = (kind, x, h = 0, data = {}) => {
+    const o = { kind, x, h, id: items.length, ...data }
+    items.push(o)
+    for (let n = Math.floor((x - 2.601) / 6); n <= Math.floor((x + 2.601) / 6); n++) {
+      if (!buckets.has(n)) buckets.set(n, [])
+      buckets.get(n).push(o)
+    }
+  }
+  const empty = []
+  const near = (x) => buckets.get(Math.floor(x / 6)) || empty
+  function discardWaves(before = Infinity) {
+    for (let [k, list] of buckets) {
+      if (k * 6 > before + 3) continue
+      if (list.some((o) => o.wave !== undefined && o.x < before)) {
+        const keep = list.filter((o) => o.wave === undefined || o.x >= before)
+        if (keep.length) buckets.set(k, keep)
+        else buckets.delete(k)
+      }
+    }
+    for (let i = items.length - 1; i >= 0; i--)
+      if (items[i].wave !== undefined && items[i].x < before) items.splice(i, 1)
+  }
   const trail = (x, n, step = 2.22, h = 1.7) => {
     for (let i = 0; i < n; i++) add('fish', x + i * step, h + 0.18 * Math.sin(i * 1.5))
   }
@@ -231,5 +291,20 @@ export function course(index) {
       add('fish', x + 20 + i * 2.08, 1.64 + 3.42 * (1 - (i / 3) ** 2), { wave: n })
     if (n % 3 === 2) add('heart', x + 30, 2.1, { wave: n })
   }
-  return { ...def, index, length, items, gaps, hills, segments, storm, height, hole, wave }
+  return {
+    ...def,
+    day,
+    index,
+    length,
+    items,
+    gaps,
+    hills,
+    segments,
+    storm,
+    height,
+    hole,
+    wave,
+    near,
+    discardWaves,
+  }
 }

@@ -1,0 +1,19 @@
+{
+  "name": "pelican-ride-league",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-03-10",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pelican-ride-league",
+      "database_id": "08f44508-0cb0-400d-92ea-e169bf591479",
+    },
+  ],
+  "ratelimits": [
+    { "name": "POSTS", "namespace_id": "53174", "simple": { "limit": 20, "period": 60 } },
+    { "name": "READS", "namespace_id": "53175", "simple": { "limit": 100, "period": 60 } },
+  ],
+  "observability": { "enabled": false },
+}

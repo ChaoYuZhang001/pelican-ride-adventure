@@ -81,6 +81,29 @@ export function makeView() {
   const hemi = new T.HemisphereLight(0xe0f4ff, 0xf2dace, 1.56)
   scene.add(sun, sun.target, rim, hemi)
   const bird = rider(scene)
+  let ghost
+  function createGhost() {
+    const echo = rider(scene)
+    const palette = new Map()
+    echo.rig.traverse((o) => {
+      if (!o.isMesh) return
+      let key = o.material
+      if (!palette.has(key)) {
+        let m = key.clone()
+        m.transparent = true
+        m.opacity = 0.53
+        m.depthWrite = false
+        if (m.emissive) m.emissive.setHex(0x187abb)
+        if (m.color) m.color.lerp(new T.Color(0x52faff), 0.47)
+        m.side = T.FrontSide
+        palette.set(key, m)
+      }
+      o.material = palette.get(key)
+      o.castShadow = false
+      o.receiveShadow = false
+    })
+    return echo
+  }
   const fx = effects(scene)
   const contacts = []
   for (let x of [0, -1.14, 1.14]) {
@@ -146,6 +169,8 @@ export function makeView() {
     }
     home = !g
     current = g
+    if (g?.duel && !ghost) ghost = createGhost()
+    if (ghost) ghost.rig.visible = false
     world = group(scene)
     let map = g ? g.map : course(0)
     land = backdrop(world, map.index, home)
@@ -231,6 +256,28 @@ export function makeView() {
     terrain(d)
     if (props) props(g, t)
     fx.tick(dt, t, d, g)
+    if (g?.duel && ghost) {
+      const opponent = g.duel.game
+      const dif = opponent.x - g.x
+      ghost.rig.visible = !finish && Math.abs(dif) < 29 && opponent.phase !== 'lost'
+      const tag = $('specter')
+      tag.hidden = !ghost.rig.visible
+      if (ghost.rig.visible) {
+        ghost.update(opponent.time, opponent.roll, opponent.fly, 0)
+        ghost.rig.position.set(dif, opponent.y, -1.56)
+        ghost.rig.rotation.z = opponent.angle
+        cam.updateMatrixWorld()
+        const pt = V(dif, opponent.y + 5.11, -1.56).project(cam)
+        tag.hidden =
+          pt.x > 0.87 ||
+          pt.x < -0.83 ||
+          pt.y > (narrow ? 0.27 : cam.aspect > 1.9 ? 0.26 : 0.52) ||
+          pt.y < -0.72 ||
+          Math.abs(dif) < 1.1
+        tag.style.left = 50 + pt.x * 50 + '%'
+        tag.style.top = 50 - pt.y * 50 + '%'
+      }
+    } else $('specter').hidden = true
     render.render(scene, cam)
   }
   function tune(scale) {

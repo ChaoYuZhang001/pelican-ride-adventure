@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="和戴水手帽的鹈鹕一起，骑行、跳跃、滑翔穿越五座海岛。可用键盘或触屏游玩。">
+<meta name="description" content="和戴水手帽的鹈鹕一起，骑行、跳跃、滑翔穿越五座海岛。每日挑战、全球排行榜和好友幽灵竞速，键盘和触屏都能玩。">
 <meta name="theme-color" content="#4dc2f0">
 <title>鹈鹕骑行大冒险 · Pelican Ride Adventure</title>
 <link rel="icon" href="data:,">
@@ -20,10 +20,13 @@
  </div>
  <div class="entry">
   <button class="cta" id="start"><i class="i-play-fill"></i><span>开始冒险</span></button>
-  <div class="select"><button id="map" class="small"><i class="i-map-fill"></i>选关</button><button id="wardrobe" class="small"><i class="i-palette-fill"></i>换装</button></div>
+  <div class="select duet"><button id="daily" class="small"><i class="i-sunset-fill"></i>每日挑战</button><button id="rank" class="small"><i class="i-trophy-fill"></i>排行榜</button></div>
+  <div class="select extras"><button id="map" class="small"><i class="i-map-fill"></i>选关</button><button id="wardrobe" class="small"><i class="i-palette-fill"></i>换装</button></div>
  </div>
 </main>
+<button id="profile" hidden aria-label="我的骑手名片"></button>
 <div id="hud" hidden>
+ <div id="vs" hidden></div><div id="specter" hidden></div>
  <div class="vitals">
   <div id="hearts" aria-label="爱心"><i class="i-heart-fill"></i><i class="i-heart-fill"></i><i class="i-heart-fill"></i></div>
   <div class="stat"><i class="fish"></i><b id="total">0</b><div id="stars"></div></div>
@@ -31,7 +34,7 @@
  </div>
  <div class="route">
   <div class="headline"><span id="stage"></span><b id="distance"></b></div>
-  <div class="progress"><div id="trail"></div><i class="i-flag-fill"></i></div>
+  <div class="progress"><div id="trail"></div><i class="i-flag-fill"></i></div><div id="timebox"></div>
  </div>
  <div id="warning" hidden></div>
  <div id="tip" hidden role="status"></div>
@@ -51,7 +54,7 @@
 <div id="modal" hidden>
  <section id="card" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
 </div>
-<div id="loader"><i class="i-bicycle"></i><strong>正在准备出发…</strong><span>PELICAN RIDE</span></div>
+<div id="notice" role="status" hidden></div><div id="loader"><i class="i-bicycle"></i><strong>正在准备出发…</strong><span>PELICAN RIDE</span></div>
 <noscript>请在浏览器里启用 JavaScript 与 WebGL 后游玩。</noscript>
 <!--licenses-->
 <script>/*game.js*/</script>
